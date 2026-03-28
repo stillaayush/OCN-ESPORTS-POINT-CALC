@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Award, Sparkles } from 'lucide-react';
 
 interface SponsorCardProps {
@@ -12,11 +12,6 @@ interface SponsorCardProps {
 
 export default function SponsorSection() {
   const [isHovering, setIsHovering] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const sponsors: SponsorCardProps[] = [
     {

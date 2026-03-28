@@ -1,127 +1,95 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { GameType, Team, MatchEntry } from '@/types';
-import { GAME_CONFIGS, calculateMatchPoints } from '@/lib/games';
+import { useMemo, useState } from 'react';
+import { Activity, Swords, Trophy } from 'lucide-react';
 import ResultForm from '@/components/ResultForm';
 import StandingsTable from '@/components/StandingsTable';
-import SponsorSection from '@/components/SponsorSection';
-import { Zap, Activity, BarChart3 } from 'lucide-react';
+import { AddResultInput, GameType, Team } from '@/types';
+import { getPlacementPoints, getValorantResultPoints } from '@/lib/games';
 
 export default function Home() {
   const [currentGame, setCurrentGame] = useState<GameType>('BGMI');
-  const [teams, setTeams] = useState<Map<string, Team>>(new Map());
-  const [matches, setMatches] = useState<MatchEntry[]>([]);
+  const [teamsByGame, setTeamsByGame] = useState<Record<GameType, Team[]>>({
+    BGMI: [],
+    Valorant: [],
+    'Free Fire': [],
+  });
 
-  // Load from localStorage
-  useEffect(() => {
-    const savedTeams = localStorage.getItem('esports_teams');
-    const savedMatches = localStorage.getItem('esports_matches');
+  const activeTeams = teamsByGame[currentGame];
 
-    if (savedTeams) {
-      try {
-        const parsed = JSON.parse(savedTeams);
-        setTeams(new Map(parsed));
-      } catch (e) {
-        console.error('Failed to parse teams:', e);
-      }
-    }
+  const totalKills = useMemo(
+    () => activeTeams.reduce((sum, team) => sum + team.kills, 0),
+    [activeTeams]
+  );
 
-    if (savedMatches) {
-      try {
-        const parsed = JSON.parse(savedMatches);
-        setMatches(parsed);
-      } catch (e) {
-        console.error('Failed to parse matches:', e);
-      }
-    }
-  }, []);
+  const handleAddResult = (result: AddResultInput) => {
+    setTeamsByGame((prev) => {
+      const currentList = prev[currentGame];
+      const id = `${currentGame}-${result.teamName.toLowerCase().replace(/\s+/g, '-')}`;
+      const existing = currentList.find((team) => team.id === id);
 
-  // Save to localStorage
-  useEffect(() => {
-    localStorage.setItem('esports_teams', JSON.stringify(Array.from(teams.entries())));
-  }, [teams]);
+      const mergedList = existing
+        ? currentList.map((team) =>
+            team.id === id ? { ...team, kills: team.kills + result.kills } : team
+          )
+        : [
+            ...currentList,
+            {
+              id,
+              name: result.teamName,
+              kills: result.kills,
+              placementPoints: 0,
+              totalPoints: 0,
+            },
+          ];
 
-  useEffect(() => {
-    localStorage.setItem('esports_matches', JSON.stringify(matches));
-  }, [matches]);
+      const byKills = [...mergedList].sort((a, b) => b.kills - a.kills);
 
-  const handleAddResult = (entry: MatchEntry) => {
-    // Add match to list
-    setMatches((prev) => [...prev, entry]);
+      const recalculated = byKills.map((team, index) => {
+        const placement = index + 1;
+        const placementPoints =
+          currentGame === 'Valorant'
+            ? getValorantResultPoints(team.kills)
+            : getPlacementPoints(currentGame, placement);
 
-    // Update or create team
-    const teamKey = entry.teamId;
-    const existingTeam = teams.get(teamKey);
+        const totalPoints = placementPoints + team.kills;
 
-    const matchPoints = calculateMatchPoints(entry.placement, entry.kills, entry.game);
+        return {
+          ...team,
+          placementPoints,
+          totalPoints,
+        };
+      });
 
-    const updatedTeam: Team = {
-      id: teamKey,
-      name: entry.teamName,
-      game: entry.game,
-      totalKills: (existingTeam?.totalKills || 0) + entry.kills,
-      totalPlacementPoints: (existingTeam?.totalPlacementPoints || 0) + (GAME_CONFIGS[entry.game].placementPoints[entry.placement] || 0),
-      totalPoints: (existingTeam?.totalPoints || 0) + matchPoints,
-      matches: [...(existingTeam?.matches || []), entry],
-    };
-
-    setTeams((prev) => new Map(prev).set(teamKey, updatedTeam));
+      return {
+        ...prev,
+        [currentGame]: recalculated,
+      };
+    });
   };
 
-  const currentTeams = Array.from(teams.values()).filter((team) => team.game === currentGame);
-
   return (
-    <main className="min-h-screen bg-black">
-      {/* Background gradient effect */}
-      <div className="fixed inset-0 bg-gradient-to-br from-slate-950 via-black to-slate-950 pointer-events-none" />
-      <div className="fixed top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl -z-10 pointer-events-none" />
-      <div className="fixed bottom-0 left-0 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl -z-10 pointer-events-none" />
-
-      {/* Header */}
-      <header className="border-b border-cyan-500/20 bg-slate-950/40 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-br from-cyan-500 to-cyan-400 rounded-lg">
-                <Zap className="w-6 h-6 text-black font-bold" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-cyan-300 to-cyan-400">
-                  ESPORTS CALC
-                </h1>
-                <p className="text-xs text-cyan-300/70 font-semibold uppercase">TOURNAMENT POINTS ENGINE</p>
-              </div>
-            </div>
-
-            {/* Game Tabs */}
-            <div className="hidden sm:flex gap-2">
-              {(['BGMI', 'Valorant', 'Free Fire'] as GameType[]).map((game) => (
-                <button
-                  key={game}
-                  onClick={() => setCurrentGame(game)}
-                  className={`px-4 py-2 rounded-lg font-black uppercase text-xs tracking-wider transition ${
-                    currentGame === game
-                      ? 'bg-gradient-to-r from-cyan-500 to-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/50'
-                      : 'bg-slate-900 text-cyan-300 border border-cyan-500/30 hover:border-cyan-500/60'
-                  }`}
-                >
-                  {game}
-                </button>
-              ))}
-            </div>
+    <main className="min-h-screen px-4 py-8 sm:px-8 lg:px-12">
+      <header className="mx-auto mb-8 max-w-6xl rounded-2xl border border-red-900/70 bg-black/70 p-6 backdrop-blur-sm">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-4xl font-black italic uppercase tracking-[0.2em] text-[#ff0000] sm:text-5xl">
+              RED EYE CALC
+            </h1>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-red-300">
+              SYSTEM_STATUS: ACTIVE // MULTI_GAME_ENGINE_READY
+            </p>
           </div>
 
-          {/* Mobile Game Tabs */}
-          <div className="sm:hidden mt-4 flex gap-2 overflow-x-auto">
+          <div className="flex flex-wrap gap-2">
             {(['BGMI', 'Valorant', 'Free Fire'] as GameType[]).map((game) => (
               <button
                 key={game}
                 onClick={() => setCurrentGame(game)}
-                className={`px-3 py-2 rounded-lg font-bold text-xs tracking-wider transition flex-shrink-0 ${
+                className={`rounded-lg border px-4 py-2 text-xs font-black uppercase tracking-[0.2em] transition ${
                   currentGame === game
-                    ? 'bg-gradient-to-r from-cyan-500 to-cyan-400 text-slate-950'
-                    : 'bg-slate-900 text-cyan-300 border border-cyan-500/30'
+                    ? 'border-red-500 bg-red-600 text-black'
+                    : 'border-red-900 bg-black text-red-300 hover:border-red-600'
                 }`}
               >
                 {game}
@@ -131,67 +99,42 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Form */}
-          <div className="lg:col-span-1">
+      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <aside className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
+              <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
+                <Trophy className="h-4 w-4" />
+                Teams
+              </p>
+              <p className="font-mono text-2xl font-black text-red-100">{activeTeams.length}</p>
+            </div>
+            <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
+              <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
+                <Swords className="h-4 w-4" />
+                Kills
+              </p>
+              <p className="font-mono text-2xl font-black text-red-100">{totalKills}</p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
+            <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
+              <Activity className="h-4 w-4" />
+              Active Profile
+            </p>
+            <p className="text-lg font-black uppercase tracking-[0.2em] text-red-200">{currentGame}</p>
+          </div>
+
+          <div>
             <ResultForm onSubmit={handleAddResult} />
           </div>
+        </aside>
 
-          {/* Right Column - Standings & Stats */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Quick Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-cyan-500/20 rounded-lg p-4 hover:border-cyan-500/40 transition">
-                <div className="flex items-center gap-2 mb-2">
-                  <BarChart3 className="w-4 h-4 text-cyan-400" />
-                  <p className="text-xs font-bold uppercase text-slate-400">Active Teams</p>
-                </div>
-                <p className="text-2xl font-black text-cyan-400">{currentTeams.length}</p>
-              </div>
-
-              <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-cyan-500/20 rounded-lg p-4 hover:border-cyan-500/40 transition">
-                <div className="flex items-center gap-2 mb-2">
-                  <Activity className="w-4 h-4 text-cyan-400" />
-                  <p className="text-xs font-bold uppercase text-slate-400">Total Matches</p>
-                </div>
-                <p className="text-2xl font-black text-cyan-400">
-                  {matches.filter((m) => m.game === currentGame).length}
-                </p>
-              </div>
-
-              <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-cyan-500/20 rounded-lg p-4 hover:border-cyan-500/40 transition">
-                <div className="flex items-center gap-2 mb-2">
-                  <Zap className="w-4 h-4 text-cyan-400" />
-                  <p className="text-xs font-bold uppercase text-slate-400">Total Kills</p>
-                </div>
-                <p className="text-2xl font-black text-cyan-400">
-                  {currentTeams.reduce((sum, t) => sum + t.totalKills, 0)}
-                </p>
-              </div>
-            </div>
-
-            {/* Standings Table */}
-            <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-black rounded-lg border border-cyan-500/20 p-6 shadow-lg shadow-cyan-500/5">
-              <StandingsTable teams={currentTeams} game={currentGame} />
-            </div>
-          </div>
-        </div>
+        <section>
+          <StandingsTable teams={activeTeams} />
+        </section>
       </div>
-
-      {/* Sponsor Section */}
-      <SponsorSection />
-
-      {/* Footer */}
-      <footer className="border-t border-cyan-500/20 bg-slate-950/40 backdrop-blur-md mt-12 py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
-            ESPORTS POINT CALCULATOR v1.0
-          </p>
-          <p className="text-xs text-slate-600 mt-2">Your tournament points engine</p>
-        </div>
-      </footer>
     </main>
   );
 }
