@@ -1,0 +1,50 @@
+'use client';
+
+import { toPng } from 'html-to-image';
+import { Image as ImageIcon } from 'lucide-react';
+
+interface ExportButtonProps {
+  targetId: string;
+  fileName: string;
+  onSuccess: () => void;
+  onError: () => void;
+}
+
+export default function ExportButton({ targetId, fileName, onSuccess, onError }: ExportButtonProps) {
+  const handleDownload = async () => {
+    const node = document.getElementById(targetId);
+
+    if (!node) {
+      onError();
+      return;
+    }
+
+    try {
+      const dataUrl = await toPng(node, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: '#050505',
+      });
+
+      const link = document.createElement('a');
+      link.download = `${fileName}.png`;
+      link.href = dataUrl;
+      link.click();
+      onSuccess();
+    } catch {
+      onError();
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleDownload}
+      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-400 bg-red-600/90 px-4 py-3 text-sm font-black uppercase tracking-[0.18em] text-black transition hover:bg-red-500"
+      style={{ boxShadow: '0 0 16px rgba(255, 0, 0, 0.7), 0 0 32px rgba(255, 0, 0, 0.35)' }}
+    >
+      <ImageIcon className="h-4 w-4" />
+      Download PNG
+    </button>
+  );
+}

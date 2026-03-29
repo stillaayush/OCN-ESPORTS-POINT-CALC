@@ -1,4 +1,4 @@
-import { GameConfig, GameType } from '@/types';
+import { CodmConfig, GameConfig, GameType } from '@/types';
 
 export const GAME_CONFIGS: Record<GameType, GameConfig> = {
   BGMI: {
@@ -46,10 +46,52 @@ export const GAME_CONFIGS: Record<GameType, GameConfig> = {
       10: 1,
     },
   },
+  CODM: {
+    id: 'CODM',
+    name: 'CODM',
+    scoreType: 'placement-kills',
+    killPoint: 1,
+    placementMap: {
+      1: 15,
+      2: 12,
+      3: 10,
+      4: 8,
+      5: 6,
+      6: 4,
+      7: 2,
+      8: 1,
+    },
+  },
 };
 
-export function getPlacementPoints(game: GameType, placement: number): number {
-  const config = GAME_CONFIGS[game];
+export const DEFAULT_CODM_CONFIG: CodmConfig = {
+  killPoint: 1,
+  placementMap: {
+    1: 15,
+    2: 12,
+    3: 10,
+    4: 8,
+    5: 6,
+    6: 4,
+    7: 2,
+    8: 1,
+  },
+};
+
+export function getGameConfig(game: GameType, codmConfig?: CodmConfig): GameConfig {
+  if (game !== 'CODM' || !codmConfig) {
+    return GAME_CONFIGS[game];
+  }
+
+  return {
+    ...GAME_CONFIGS.CODM,
+    killPoint: codmConfig.killPoint,
+    placementMap: codmConfig.placementMap,
+  };
+}
+
+export function getPlacementPoints(game: GameType, placement: number, codmConfig?: CodmConfig): number {
+  const config = getGameConfig(game, codmConfig);
   return config.placementMap?.[placement] ?? 0;
 }
 

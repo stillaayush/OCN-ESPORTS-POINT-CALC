@@ -1,4 +1,6 @@
-export type GameType = 'BGMI' | 'Valorant' | 'Free Fire';
+export type GameType = 'BGMI' | 'Valorant' | 'Free Fire' | 'CODM';
+
+export type TeamTrend = 'up' | 'down' | 'same' | 'new';
 
 export interface Team {
   id: string;
@@ -6,6 +8,10 @@ export interface Team {
   kills: number;
   placementPoints: number;
   totalPoints: number;
+  matches: number;
+  bestPlacement: number;
+  rank: number;
+  trend: TeamTrend;
 }
 
 export interface GameConfig {
@@ -21,7 +27,19 @@ export interface GameConfig {
   };
 }
 
+export interface CodmConfig {
+  killPoint: number;
+  placementMap: Record<number, number>;
+}
+
 export interface AddResultInput {
   teamName: string;
   kills: number;
+  placement: number;
+}
+
+export interface MatchResult {
+  teamName: string;
+  kills: number;
+  placement: number;
 }

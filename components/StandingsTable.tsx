@@ -1,17 +1,38 @@
 'use client';
 
 import { Team } from '@/types';
-import { Trophy } from 'lucide-react';
+import { Crown, Minus, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 
 interface StandingsTableProps {
   teams: Team[];
+  onDeleteTeam: (teamId: string) => void;
+  tableId: string;
 }
 
-export default function StandingsTable({ teams }: StandingsTableProps) {
-  const sortedTeams = [...teams].sort((a, b) => b.totalPoints - a.totalPoints);
+export default function StandingsTable({ teams, onDeleteTeam, tableId }: StandingsTableProps) {
+  const sortedTeams = [...teams].sort((a, b) => a.rank - b.rank);
+  const topFragger =
+    sortedTeams.length > 0 ? [...sortedTeams].sort((a, b) => b.kills - a.kills)[0]?.id : '';
+  const generatedDate = new Date().toLocaleDateString();
+
+  const renderTrend = (trend: Team['trend']) => {
+    if (trend === 'up') {
+      return <TrendingUp className="h-4 w-4 text-emerald-400" aria-label="Moved up" />;
+    }
+
+    if (trend === 'down') {
+      return <TrendingDown className="h-4 w-4 text-amber-400" aria-label="Moved down" />;
+    }
+
+    return <Minus className="h-4 w-4 text-red-400/80" aria-label="No change" />;
+  };
 
   return (
-    <section className="rounded-xl border border-red-900/70 bg-black/70 p-4">
+    <section id={tableId} className="relative rounded-xl border border-red-900/70 bg-black/80 p-4">
+      <div className="pointer-events-none absolute bottom-3 right-3 text-right text-[10px] font-black uppercase tracking-[0.2em] text-red-500/60">
+        <p>RED EYE CALC - Generated Results</p>
+        <p>{generatedDate}</p>
+      </div>
       <h2 className="mb-4 flex items-center gap-2 text-xl font-black uppercase tracking-[0.2em] text-red-500">
         <Trophy className="h-5 w-5" />
         Standings
@@ -27,10 +48,13 @@ export default function StandingsTable({ teams }: StandingsTableProps) {
             <thead>
               <tr className="bg-red-600 text-black">
                 <th className="px-4 py-3 text-left font-black uppercase tracking-wider">#</th>
+                <th className="px-4 py-3 text-left font-black uppercase tracking-wider">Trend</th>
                 <th className="px-4 py-3 text-left font-black uppercase tracking-wider">Team Name</th>
                 <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Kills</th>
+                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Best Place</th>
                 <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Placement Pts</th>
                 <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Total</th>
+                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -40,13 +64,37 @@ export default function StandingsTable({ teams }: StandingsTableProps) {
                   className="border-b border-red-950/70 transition hover:bg-red-900/10"
                 >
                   <td className="px-4 py-3 font-mono font-bold text-red-300">{index + 1}</td>
-                  <td className="px-4 py-3 font-bold uppercase tracking-wide text-red-100">{team.name}</td>
+                  <td className="px-4 py-3">{renderTrend(team.trend)}</td>
+                  <td className="px-4 py-3 font-bold uppercase tracking-wide text-red-100">
+                    <div className="flex items-center gap-2">
+                      <span>{team.name}</span>
+                      {team.id === topFragger && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/70 bg-amber-950/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                          <Crown className="h-3 w-3" />
+                          Most Kills
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-3 text-right font-mono font-bold text-red-200">{team.kills}</td>
+                  <td className="px-4 py-3 text-right font-mono font-bold text-red-200">
+                    {team.bestPlacement === Number.MAX_SAFE_INTEGER ? '-' : team.bestPlacement}
+                  </td>
                   <td className="px-4 py-3 text-right font-mono font-bold text-red-300">
                     {team.placementPoints}
                   </td>
                   <td className="px-4 py-3 text-right font-mono font-black text-red-500">
                     {team.totalPoints}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onDeleteTeam(team.id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-red-900 bg-black px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-red-300 transition hover:border-red-600 hover:text-red-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}

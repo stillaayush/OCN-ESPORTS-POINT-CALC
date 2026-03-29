@@ -1,75 +1,234 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Activity, Swords, Trophy } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, Settings2, Swords, Trophy } from 'lucide-react';
+import ExportButton from '@/components/ExportButton';
 import ResultForm from '@/components/ResultForm';
 import StandingsTable from '@/components/StandingsTable';
-import { AddResultInput, GameType, Team } from '@/types';
-import { getPlacementPoints, getValorantResultPoints } from '@/lib/games';
+import ToastStack, { ToastItem } from '@/components/ToastStack';
+import { AddResultInput, CodmConfig, GameType, MatchResult, Team } from '@/types';
+import { buildStandingsFromResults, toTeamId } from '@/lib/calculator';
+import { DEFAULT_CODM_CONFIG } from '@/lib/games';
+
+const STORAGE_KEY = 'red-eye-calc-v2';
+
+const EMPTY_TEAMS: Record<GameType, Team[]> = {
+  BGMI: [],
+  Valorant: [],
+  'Free Fire': [],
+  CODM: [],
+};
+
+const EMPTY_RESULTS: Record<GameType, MatchResult[]> = {
+  BGMI: [],
+  Valorant: [],
+  'Free Fire': [],
+  CODM: [],
+};
+
+function formatPlacementMap(map: Record<number, number>): string {
+  return Object.entries(map)
+    .sort((a, b) => Number(a[0]) - Number(b[0]))
+    .map(([placement, points]) => `${placement}:${points}`)
+    .join(', ');
+}
+
+function parsePlacementMap(input: string): Record<number, number> | null {
+  const pairs = input
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (pairs.length === 0) {
+    return null;
+  }
+
+  const map: Record<number, number> = {};
+
+  for (const pair of pairs) {
+    const [placementRaw, pointsRaw] = pair.split(':').map((part) => part.trim());
+    const placement = parseInt(placementRaw, 10);
+    const points = parseInt(pointsRaw, 10);
+
+    if (Number.isNaN(placement) || Number.isNaN(points) || placement <= 0 || points < 0) {
+      return null;
+    }
+
+    map[placement] = points;
+  }
+
+  return map;
+}
 
 export default function Home() {
   const [currentGame, setCurrentGame] = useState<GameType>('BGMI');
-  const [teamsByGame, setTeamsByGame] = useState<Record<GameType, Team[]>>({
-    BGMI: [],
-    Valorant: [],
-    'Free Fire': [],
-  });
+  const [teamsByGame, setTeamsByGame] = useState<Record<GameType, Team[]>>(EMPTY_TEAMS);
+  const [resultsByGame, setResultsByGame] = useState<Record<GameType, MatchResult[]>>(EMPTY_RESULTS);
+  const [codmConfig, setCodmConfig] = useState<CodmConfig>(DEFAULT_CODM_CONFIG);
+  const [codmKillPointInput, setCodmKillPointInput] = useState<string>(
+    String(DEFAULT_CODM_CONFIG.killPoint)
+  );
+  const [codmPlacementInput, setCodmPlacementInput] = useState<string>(
+    formatPlacementMap(DEFAULT_CODM_CONFIG.placementMap)
+  );
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [hydrated, setHydrated] = useState(false);
 
   const activeTeams = teamsByGame[currentGame];
+  const standingsTableId = `standings-${currentGame.toLowerCase().replace(/\s+/g, '-')}`;
 
   const totalKills = useMemo(
     () => activeTeams.reduce((sum, team) => sum + team.kills, 0),
     [activeTeams]
   );
 
-  const handleAddResult = (result: AddResultInput) => {
-    setTeamsByGame((prev) => {
-      const currentList = prev[currentGame];
-      const id = `${currentGame}-${result.teamName.toLowerCase().replace(/\s+/g, '-')}`;
-      const existing = currentList.find((team) => team.id === id);
+  const pushToast = (kind: ToastItem['kind'], message: string) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    const toast: ToastItem = { id, kind, message };
 
-      const mergedList = existing
-        ? currentList.map((team) =>
-            team.id === id ? { ...team, kills: team.kills + result.kills } : team
-          )
-        : [
-            ...currentList,
-            {
-              id,
-              name: result.teamName,
-              kills: result.kills,
-              placementPoints: 0,
-              totalPoints: 0,
-            },
-          ];
+    setToasts((prev) => [...prev, toast]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 2600);
+  };
 
-      const byKills = [...mergedList].sort((a, b) => b.kills - a.kills);
+  useEffect(() => {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
 
-      const recalculated = byKills.map((team, index) => {
-        const placement = index + 1;
-        const placementPoints =
-          currentGame === 'Valorant'
-            ? getValorantResultPoints(team.kills)
-            : getPlacementPoints(currentGame, placement);
+    if (!saved) {
+      setHydrated(true);
+      return;
+    }
 
-        const totalPoints = placementPoints + team.kills;
-
-        return {
-          ...team,
-          placementPoints,
-          totalPoints,
-        };
-      });
-
-      return {
-        ...prev,
-        [currentGame]: recalculated,
+    try {
+      const parsed = JSON.parse(saved) as {
+        currentGame?: GameType;
+        resultsByGame?: Record<GameType, MatchResult[]>;
+        codmConfig?: CodmConfig;
       };
+
+      const nextResults = {
+        ...EMPTY_RESULTS,
+        ...(parsed.resultsByGame ?? {}),
+      };
+
+      const nextCodm = parsed.codmConfig ?? DEFAULT_CODM_CONFIG;
+      const loadedGame = parsed.currentGame ?? 'BGMI';
+
+      setCurrentGame(loadedGame);
+      setResultsByGame(nextResults);
+      setCodmConfig(nextCodm);
+      setCodmKillPointInput(String(nextCodm.killPoint));
+      setCodmPlacementInput(formatPlacementMap(nextCodm.placementMap));
+      setTeamsByGame({
+        BGMI: buildStandingsFromResults('BGMI', nextResults.BGMI, nextCodm),
+        Valorant: buildStandingsFromResults('Valorant', nextResults.Valorant, nextCodm),
+        'Free Fire': buildStandingsFromResults('Free Fire', nextResults['Free Fire'], nextCodm),
+        CODM: buildStandingsFromResults('CODM', nextResults.CODM, nextCodm),
+      });
+    } catch {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        currentGame,
+        resultsByGame,
+        codmConfig,
+      })
+    );
+  }, [codmConfig, currentGame, hydrated, resultsByGame]);
+
+  const handleAddResults = (results: AddResultInput[]) => {
+    const normalized = results.map((result) => ({
+      teamName: result.teamName.trim(),
+      kills: result.kills,
+      placement: result.placement,
+    }));
+
+    setResultsByGame((prev) => {
+      const nextGameResults = [...prev[currentGame], ...normalized];
+      const next = {
+        ...prev,
+        [currentGame]: nextGameResults,
+      };
+
+      setTeamsByGame((prevTeams) => ({
+        ...prevTeams,
+        [currentGame]: buildStandingsFromResults(
+          currentGame,
+          nextGameResults,
+          codmConfig,
+          prevTeams[currentGame]
+        ),
+      }));
+
+      return next;
     });
+
+    pushToast('success',
+      results.length > 1 ? `Added ${results.length} match results` : 'Result added successfully');
+  };
+
+  const handleDeleteTeam = (teamId: string) => {
+    const team = activeTeams.find((entry) => entry.id === teamId);
+
+    if (!team) {
+      return;
+    }
+
+    setResultsByGame((prev) => {
+      const filtered = prev[currentGame].filter(
+        (result) => toTeamId(currentGame, result.teamName) !== teamId
+      );
+
+      const next = {
+        ...prev,
+        [currentGame]: filtered,
+      };
+
+      setTeamsByGame((prevTeams) => ({
+        ...prevTeams,
+        [currentGame]: buildStandingsFromResults(currentGame, filtered, codmConfig, prevTeams[currentGame]),
+      }));
+
+      return next;
+    });
+
+    pushToast('delete', `Deleted ${team.name}`);
+  };
+
+  const handleApplyCodmConfig = () => {
+    const killPoint = parseInt(codmKillPointInput, 10);
+    const placementMap = parsePlacementMap(codmPlacementInput);
+
+    if (Number.isNaN(killPoint) || killPoint < 0 || !placementMap) {
+      pushToast('error', 'Invalid CODM config. Use format: 1:15, 2:12');
+      return;
+    }
+
+    const nextConfig: CodmConfig = { killPoint, placementMap };
+    setCodmConfig(nextConfig);
+    setTeamsByGame((prev) => ({
+      ...prev,
+      CODM: buildStandingsFromResults('CODM', resultsByGame.CODM, nextConfig, prev.CODM),
+    }));
+    pushToast('success', 'CODM custom points applied');
   };
 
   return (
     <main className="min-h-screen px-4 py-8 sm:px-8 lg:px-12">
+      <ToastStack toasts={toasts} />
+
       <header className="mx-auto mb-8 max-w-6xl rounded-2xl border border-red-900/70 bg-black/70 p-6 backdrop-blur-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
@@ -82,7 +241,7 @@ export default function Home() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {(['BGMI', 'Valorant', 'Free Fire'] as GameType[]).map((game) => (
+            {(['BGMI', 'Valorant', 'Free Fire', 'CODM'] as GameType[]).map((game) => (
               <button
                 key={game}
                 onClick={() => setCurrentGame(game)}
@@ -127,12 +286,56 @@ export default function Home() {
           </div>
 
           <div>
-            <ResultForm onSubmit={handleAddResult} />
+            <ResultForm
+              onSubmit={(result) => handleAddResults([result])}
+              onBulkSubmit={(results) => handleAddResults(results)}
+            />
           </div>
+
+          {currentGame === 'CODM' && (
+            <div className="space-y-3 rounded-xl border border-red-900/70 bg-black/70 p-4">
+              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-red-400">
+                <Settings2 className="h-4 w-4" />
+                CODM Custom Points
+              </p>
+
+              <input
+                type="number"
+                min="0"
+                value={codmKillPointInput}
+                onChange={(e) => setCodmKillPointInput(e.target.value)}
+                placeholder="Kill Point"
+                className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono font-bold text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+              />
+
+              <textarea
+                rows={4}
+                value={codmPlacementInput}
+                onChange={(e) => setCodmPlacementInput(e.target.value)}
+                placeholder="1:15, 2:12, 3:10"
+                className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono text-xs text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+              />
+
+              <button
+                type="button"
+                onClick={handleApplyCodmConfig}
+                className="inline-flex w-full items-center justify-center rounded-lg border border-red-700 bg-black px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-red-300 transition hover:border-red-500 hover:text-red-100"
+              >
+                Apply CODM Config
+              </button>
+            </div>
+          )}
+
+          <ExportButton
+            targetId={standingsTableId}
+            fileName={`red-eye-calc-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
+            onSuccess={() => pushToast('export', 'PNG exported')}
+            onError={() => pushToast('error', 'Export failed')}
+          />
         </aside>
 
         <section>
-          <StandingsTable teams={activeTeams} />
+          <StandingsTable teams={activeTeams} onDeleteTeam={handleDeleteTeam} tableId={standingsTableId} />
         </section>
       </div>
     </main>

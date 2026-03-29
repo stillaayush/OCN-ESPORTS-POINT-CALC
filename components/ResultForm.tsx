@@ -2,16 +2,20 @@
 
 import { useState } from 'react';
 import { AddResultInput } from '@/types';
-import { Activity, Swords } from 'lucide-react';
+import { Activity, Check, FileSpreadsheet, Swords } from 'lucide-react';
 
 interface ResultFormProps {
   onSubmit: (result: AddResultInput) => void;
+  onBulkSubmit: (results: AddResultInput[]) => void;
 }
 
-export default function ResultForm({ onSubmit }: ResultFormProps) {
+export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) {
   const [teamName, setTeamName] = useState<string>('');
   const [kills, setKills] = useState<string>('');
+  const [placement, setPlacement] = useState<string>('');
+  const [bulkRows, setBulkRows] = useState<string>('');
   const [error, setError] = useState<string>('');
+  const [bulkError, setBulkError] = useState<string>('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,10 +33,71 @@ export default function ResultForm({ onSubmit }: ResultFormProps) {
       return;
     }
 
-    onSubmit({ teamName: teamName.trim(), kills: killsNum });
+    const placementNum = parseInt(placement, 10);
+
+    if (Number.isNaN(placementNum) || placementNum <= 0) {
+      setError('Placement must be 1 or greater');
+      return;
+    }
+
+    onSubmit({ teamName: teamName.trim(), kills: killsNum, placement: placementNum });
 
     setTeamName('');
     setKills('');
+    setPlacement('');
+  };
+
+  const handleBulkAdd = () => {
+    setBulkError('');
+
+    const rows = bulkRows
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (rows.length === 0) {
+      setBulkError('Paste at least one row');
+      return;
+    }
+
+    const parsed: AddResultInput[] = [];
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const cols = rows[i].split(',').map((value) => value.trim());
+
+      if (cols.length < 3) {
+        setBulkError(`Row ${i + 1} must be: Team Name, Kills, Placement`);
+        return;
+      }
+
+      const team = cols[0];
+      const killsNum = parseInt(cols[1], 10);
+      const placementNum = parseInt(cols[2], 10);
+
+      if (!team) {
+        setBulkError(`Row ${i + 1} is missing a team name`);
+        return;
+      }
+
+      if (Number.isNaN(killsNum) || killsNum < 0) {
+        setBulkError(`Row ${i + 1} has invalid kills`);
+        return;
+      }
+
+      if (Number.isNaN(placementNum) || placementNum <= 0) {
+        setBulkError(`Row ${i + 1} has invalid placement`);
+        return;
+      }
+
+      parsed.push({
+        teamName: team,
+        kills: killsNum,
+        placement: placementNum,
+      });
+    }
+
+    onBulkSubmit(parsed);
+    setBulkRows('');
   };
 
   return (
@@ -72,6 +137,20 @@ export default function ResultForm({ onSubmit }: ResultFormProps) {
         />
       </div>
 
+      <div>
+        <label className="mb-2 block text-xs font-bold uppercase tracking-[0.25em] text-red-300">
+          Placement
+        </label>
+        <input
+          type="number"
+          value={placement}
+          onChange={(e) => setPlacement(e.target.value)}
+          placeholder="1"
+          min="1"
+          className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono font-bold text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+        />
+      </div>
+
       {error && (
         <div className="rounded-lg border border-red-700/70 bg-red-950/40 p-3 text-sm font-semibold text-red-300">
           {error}
@@ -82,9 +161,39 @@ export default function ResultForm({ onSubmit }: ResultFormProps) {
         type="submit"
         className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-3 text-sm font-black uppercase tracking-[0.18em] text-black transition hover:bg-red-500"
       >
-        <Activity className="h-4 w-4" />
+        <Check className="h-4 w-4" />
         Add Result
       </button>
+
+      <div className="space-y-3 rounded-xl border border-red-900/80 bg-black/70 p-4">
+        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-red-400">
+          <FileSpreadsheet className="h-4 w-4" />
+          Bulk Upload
+        </p>
+
+        <textarea
+          value={bulkRows}
+          onChange={(e) => setBulkRows(e.target.value)}
+          rows={6}
+          placeholder="Team Soul, 10, 1\nTeam 8Bit, 7, 2"
+          className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono text-xs text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+        />
+
+        {bulkError && (
+          <div className="rounded-lg border border-red-700/70 bg-red-950/40 p-3 text-sm font-semibold text-red-300">
+            {bulkError}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleBulkAdd}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-700 bg-black px-4 py-3 text-xs font-black uppercase tracking-[0.2em] text-red-300 transition hover:border-red-500 hover:text-red-100"
+        >
+          <Activity className="h-4 w-4" />
+          Add Bulk Results
+        </button>
+      </div>
     </form>
   );
 }
