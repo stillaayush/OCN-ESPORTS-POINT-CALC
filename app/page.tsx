@@ -232,9 +232,14 @@ export default function Home() {
       <header className="mx-auto mb-8 max-w-6xl rounded-2xl border border-red-900/70 bg-black/70 p-6 backdrop-blur-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-4xl font-black italic uppercase tracking-[0.2em] text-[#ff0000] sm:text-5xl">
-              RED EYE CALC
-            </h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-4xl font-black italic uppercase tracking-[0.2em] text-[#ff0000] sm:text-5xl">
+                OCN ESP CALC
+              </h1>
+              <span className="inline-flex rounded-full border border-red-500 bg-red-600/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-red-200">
+                Version 2.0
+              </span>
+            </div>
             <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-red-300">
               SYSTEM_STATUS: ACTIVE // MULTI_GAME_ENGINE_READY
             </p>

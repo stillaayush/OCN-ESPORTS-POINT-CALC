@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ESPORTS CALC - Tournament Points Engine",
-  description: "Professional esports point calculator for BGMI, Valorant, and Free Fire tournaments. Dynamic rules engine with real-time standings.",
+  title: "OCN ESP CALC | Ultimate Esports Engine",
+  description:
+    "OCN ESP CALC is the ultimate esports engine for BGMI, Valorant, Free Fire, and CODM with real-time standings and customizable tournament rules.",
 };
 
 export default function RootLayout({
