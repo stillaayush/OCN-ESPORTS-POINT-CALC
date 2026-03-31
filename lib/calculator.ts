@@ -12,7 +12,18 @@ function getTotalPoints(team: Team, game: GameType, codmConfig?: CodmConfig): nu
     return team.placementPoints;
   }
 
-  return team.placementPoints + team.kills * config.killPoint;
+  return team.placementPoints + team.killPoints;
+}
+
+function getResultKillPoints(result: MatchResult, game: GameType, codmConfig?: CodmConfig): number {
+  const config = getGameConfig(game, codmConfig);
+
+  if (config.scoreType === 'result-points') {
+    return 0;
+  }
+
+  const multiplier = result.killMultiplier ?? 1;
+  return result.kills * config.killPoint * multiplier;
 }
 
 function compareTeams(a: Team, b: Team): number {
@@ -62,6 +73,7 @@ function createTeam(game: GameType, result: MatchResult): Team {
     id: toTeamId(game, result.teamName),
     name: result.teamName.trim(),
     kills: 0,
+    killPoints: 0,
     placementPoints: 0,
     totalPoints: 0,
     matches: 0,
@@ -90,6 +102,7 @@ export function recalculateStandings(
     const existing = teamMap.get(id) ?? createTeam(game, result);
 
     existing.kills += result.kills;
+    existing.killPoints += getResultKillPoints(result, game, codmConfig);
     existing.matches += 1;
     existing.bestPlacement = Math.min(existing.bestPlacement, result.placement);
 
@@ -119,6 +132,7 @@ export function buildStandingsFromResults(
     const existing = teamMap.get(id) ?? createTeam(game, result);
 
     existing.kills += result.kills;
+    existing.killPoints += getResultKillPoints(result, game, codmConfig);
     existing.matches += 1;
     existing.bestPlacement = Math.min(existing.bestPlacement, result.placement);
 

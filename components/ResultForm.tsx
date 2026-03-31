@@ -13,6 +13,7 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
   const [teamName, setTeamName] = useState<string>('');
   const [kills, setKills] = useState<string>('');
   const [placement, setPlacement] = useState<string>('');
+  const [killMultiplier, setKillMultiplier] = useState<string>('1');
   const [bulkRows, setBulkRows] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [bulkError, setBulkError] = useState<string>('');
@@ -40,11 +41,24 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
       return;
     }
 
-    onSubmit({ teamName: teamName.trim(), kills: killsNum, placement: placementNum });
+    const killMultiplierNum = parseFloat(killMultiplier);
+
+    if (Number.isNaN(killMultiplierNum) || killMultiplierNum < 1) {
+      setError('Kill multiplier must be 1 or greater');
+      return;
+    }
+
+    onSubmit({
+      teamName: teamName.trim(),
+      kills: killsNum,
+      placement: placementNum,
+      killMultiplier: killMultiplierNum,
+    });
 
     setTeamName('');
     setKills('');
     setPlacement('');
+    setKillMultiplier('1');
   };
 
   const handleBulkAdd = () => {
@@ -66,13 +80,14 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
       const cols = rows[i].split(',').map((value) => value.trim());
 
       if (cols.length < 3) {
-        setBulkError(`Row ${i + 1} must be: Team Name, Kills, Placement`);
+        setBulkError(`Row ${i + 1} must be: Team Name, Kills, Placement[, Kill Multiplier]`);
         return;
       }
 
       const team = cols[0];
       const killsNum = parseInt(cols[1], 10);
       const placementNum = parseInt(cols[2], 10);
+      const killMultiplierNum = cols[3] ? parseFloat(cols[3]) : 1;
 
       if (!team) {
         setBulkError(`Row ${i + 1} is missing a team name`);
@@ -89,10 +104,16 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
         return;
       }
 
+      if (Number.isNaN(killMultiplierNum) || killMultiplierNum < 1) {
+        setBulkError(`Row ${i + 1} has invalid kill multiplier`);
+        return;
+      }
+
       parsed.push({
         teamName: team,
         kills: killsNum,
         placement: placementNum,
+        killMultiplier: killMultiplierNum,
       });
     }
 
@@ -151,6 +172,21 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
         />
       </div>
 
+      <div>
+        <label className="mb-2 block text-xs font-bold uppercase tracking-[0.25em] text-red-300">
+          Kill Multiplier
+        </label>
+        <select
+          value={killMultiplier}
+          onChange={(e) => setKillMultiplier(e.target.value)}
+          className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono font-bold text-red-100 focus:border-red-500 focus:outline-none"
+        >
+          <option value="1">1.0x Normal Round</option>
+          <option value="1.5">1.5x Boost Round</option>
+          <option value="2">2.0x OCN Power Round</option>
+        </select>
+      </div>
+
       {error && (
         <div className="rounded-lg border border-red-700/70 bg-red-950/40 p-3 text-sm font-semibold text-red-300">
           {error}
@@ -175,7 +211,7 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
           value={bulkRows}
           onChange={(e) => setBulkRows(e.target.value)}
           rows={6}
-          placeholder="Team Soul, 10, 1\nTeam 8Bit, 7, 2"
+          placeholder="Team Soul, 10, 1, 1\nTeam 8Bit, 7, 2, 2"
           className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono text-xs text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
         />
 

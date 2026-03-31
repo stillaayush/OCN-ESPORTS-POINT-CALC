@@ -8,9 +8,9 @@ import StandingsTable from '@/components/StandingsTable';
 import ToastStack, { ToastItem } from '@/components/ToastStack';
 import { AddResultInput, CodmConfig, GameType, MatchResult, Team } from '@/types';
 import { buildStandingsFromResults, toTeamId } from '@/lib/calculator';
-import { DEFAULT_CODM_CONFIG } from '@/lib/games';
+import { OCN_DEFAULT_CODM_CONFIG } from '@/lib/games';
 
-const STORAGE_KEY = 'red-eye-calc-v2';
+const STORAGE_KEY = 'ocn-esp-calc-v2';
 
 const EMPTY_TEAMS: Record<GameType, Team[]> = {
   BGMI: [],
@@ -62,14 +62,15 @@ function parsePlacementMap(input: string): Record<number, number> | null {
 
 export default function Home() {
   const [currentGame, setCurrentGame] = useState<GameType>('BGMI');
+  const [tournamentName, setTournamentName] = useState<string>('OCN CHAMPIONSHIP');
   const [teamsByGame, setTeamsByGame] = useState<Record<GameType, Team[]>>(EMPTY_TEAMS);
   const [resultsByGame, setResultsByGame] = useState<Record<GameType, MatchResult[]>>(EMPTY_RESULTS);
-  const [codmConfig, setCodmConfig] = useState<CodmConfig>(DEFAULT_CODM_CONFIG);
+  const [codmConfig, setCodmConfig] = useState<CodmConfig>(OCN_DEFAULT_CODM_CONFIG);
   const [codmKillPointInput, setCodmKillPointInput] = useState<string>(
-    String(DEFAULT_CODM_CONFIG.killPoint)
+    String(OCN_DEFAULT_CODM_CONFIG.killPoint)
   );
   const [codmPlacementInput, setCodmPlacementInput] = useState<string>(
-    formatPlacementMap(DEFAULT_CODM_CONFIG.placementMap)
+    formatPlacementMap(OCN_DEFAULT_CODM_CONFIG.placementMap)
   );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -103,6 +104,7 @@ export default function Home() {
     try {
       const parsed = JSON.parse(saved) as {
         currentGame?: GameType;
+        tournamentName?: string;
         resultsByGame?: Record<GameType, MatchResult[]>;
         codmConfig?: CodmConfig;
       };
@@ -112,10 +114,12 @@ export default function Home() {
         ...(parsed.resultsByGame ?? {}),
       };
 
-      const nextCodm = parsed.codmConfig ?? DEFAULT_CODM_CONFIG;
+      const nextCodm = parsed.codmConfig ?? OCN_DEFAULT_CODM_CONFIG;
       const loadedGame = parsed.currentGame ?? 'BGMI';
+      const loadedTournamentName = parsed.tournamentName?.trim() || 'OCN CHAMPIONSHIP';
 
       setCurrentGame(loadedGame);
+      setTournamentName(loadedTournamentName);
       setResultsByGame(nextResults);
       setCodmConfig(nextCodm);
       setCodmKillPointInput(String(nextCodm.killPoint));
@@ -142,11 +146,12 @@ export default function Home() {
       STORAGE_KEY,
       JSON.stringify({
         currentGame,
+        tournamentName,
         resultsByGame,
         codmConfig,
       })
     );
-  }, [codmConfig, currentGame, hydrated, resultsByGame]);
+  }, [codmConfig, currentGame, hydrated, resultsByGame, tournamentName]);
 
   const handleAddResults = (results: AddResultInput[]) => {
     const normalized = results.map((result) => ({
@@ -243,6 +248,13 @@ export default function Home() {
             <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-red-300">
               SYSTEM_STATUS: ACTIVE // MULTI_GAME_ENGINE_READY
             </p>
+            <input
+              type="text"
+              value={tournamentName}
+              onChange={(e) => setTournamentName(e.target.value.toUpperCase())}
+              placeholder="ENTER TOURNAMENT NAME"
+              className="mt-3 w-full max-w-md rounded-lg border border-red-900 bg-black px-3 py-2 text-xs font-black uppercase tracking-[0.15em] text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+            />
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -333,7 +345,7 @@ export default function Home() {
 
           <ExportButton
             targetId={standingsTableId}
-            fileName={`red-eye-calc-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
+            fileName={`${tournamentName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'ocn-esp-calc'}-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
             onSuccess={() => pushToast('export', 'PNG exported')}
             onError={() => pushToast('error', 'Export failed')}
           />

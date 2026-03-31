@@ -64,7 +64,7 @@ export const GAME_CONFIGS: Record<GameType, GameConfig> = {
   },
 };
 
-export const DEFAULT_CODM_CONFIG: CodmConfig = {
+export const OCN_DEFAULT_CODM_CONFIG: CodmConfig = {
   killPoint: 1,
   placementMap: {
     1: 15,
@@ -77,6 +77,8 @@ export const DEFAULT_CODM_CONFIG: CodmConfig = {
     8: 1,
   },
 };
+
+export const DEFAULT_CODM_CONFIG = OCN_DEFAULT_CODM_CONFIG;
 
 export function getGameConfig(game: GameType, codmConfig?: CodmConfig): GameConfig {
   if (game !== 'CODM' || !codmConfig) {

@@ -6,6 +6,7 @@ export interface Team {
   id: string;
   name: string;
   kills: number;
+  killPoints: number;
   placementPoints: number;
   totalPoints: number;
   matches: number;
@@ -36,10 +37,12 @@ export interface AddResultInput {
   teamName: string;
   kills: number;
   placement: number;
+  killMultiplier?: number;
 }
 
 export interface MatchResult {
   teamName: string;
   kills: number;
   placement: number;
+  killMultiplier?: number;
 }
