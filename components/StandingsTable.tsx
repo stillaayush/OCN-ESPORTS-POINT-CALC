@@ -46,15 +46,15 @@ export default function StandingsTable({ teams, onDeleteTeam, tableId }: Standin
         <div className="overflow-x-auto">
           <table className="w-full min-w-170 border-collapse text-sm">
             <thead>
-              <tr className="bg-red-600 text-black">
-                <th className="px-4 py-3 text-left font-black uppercase tracking-wider">#</th>
-                <th className="px-4 py-3 text-left font-black uppercase tracking-wider">Trend</th>
-                <th className="px-4 py-3 text-left font-black uppercase tracking-wider">Team Name</th>
-                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Kills</th>
-                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Best Place</th>
-                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Placement Pts</th>
-                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Total</th>
-                <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Action</th>
+              <tr className="border-y-2 border-red-500 bg-black text-red-100">
+                <th className="border-r border-red-700/80 px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.18em]">#</th>
+                <th className="border-r border-red-700/80 px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.18em]">Trend</th>
+                <th className="border-r border-red-700/80 px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.18em]">Team Name</th>
+                <th className="border-r border-red-700/80 px-4 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em]">Kills</th>
+                <th className="border-r border-red-700/80 px-4 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em]">Best Place</th>
+                <th className="border-r border-red-700/80 px-4 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em]">Placement Pts</th>
+                <th className="border-r border-red-700/80 px-4 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em]">Total</th>
+                <th className="px-4 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em]">Action</th>
               </tr>
             </thead>
             <tbody>
