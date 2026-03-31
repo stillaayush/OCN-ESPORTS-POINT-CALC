@@ -30,7 +30,7 @@ export default function StandingsTable({ teams, onDeleteTeam, tableId }: Standin
   return (
     <section id={tableId} className="relative rounded-xl border border-red-900/70 bg-black/80 p-4">
       <div className="pointer-events-none absolute bottom-3 right-3 text-right text-[10px] font-black uppercase tracking-[0.2em] text-red-500/60">
-        <p>RED EYE CALC - Generated Results</p>
+        <p>OCN ESP CALC - Generated Results</p>
         <p>{generatedDate}</p>
       </div>
       <h2 className="mb-4 flex items-center gap-2 text-xl font-black uppercase tracking-[0.2em] text-red-500">

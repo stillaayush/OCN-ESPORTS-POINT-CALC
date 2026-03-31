@@ -1,6 +1,6 @@
-# ESPORTS CALC - Tournament Points Engine
+# OCN ESP CALC - Ultimate Esports Engine
 
-A professional, production-ready esports tournament calculator built with Next.js 15, TypeScript, and Tailwind CSS. Calculate tournament standings for multiple games (BGMI, Valorant, Free Fire) with a dynamic rules engine.
+OCN ESP CALC is a professional, production-ready esports tournament calculator built with Next.js 15, TypeScript, and Tailwind CSS. Calculate tournament standings for BGMI, Valorant, Free Fire, and CODM with a dynamic rules engine.
 
 ## 🎮 Features
 
@@ -40,10 +40,10 @@ esptcalc-app/
 - **Lucide React** - Icon library
 - **React Hooks** - State management
 
-## 📦 Installation
+## 📦 Getting Started
 
 ```bash
-# Clone or navigate to project
+# Clone or navigate to the OCN ESP CALC project
 cd esptcalc-app
 
 # Install dependencies
@@ -53,7 +53,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see the application.
+Open [http://localhost:3000](http://localhost:3000) to launch OCN ESP CALC.
 
 ## 🚀 Usage
 
@@ -185,7 +185,7 @@ npm start
 
 ---
 
-**ESPORTS CALC** - Your tournament points engine. Built for competitive gaming. 🎯⚡
+**OCN ESP CALC** - Your ultimate esports engine. Built for competitive gaming.
 
 ## Deploy on Vercel
 
