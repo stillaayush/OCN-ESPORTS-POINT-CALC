@@ -13,6 +13,8 @@ export interface Team {
   bestPlacement: number;
   rank: number;
   trend: TeamTrend;
+  logoUrl?: string;
+  abbreviation?: string;
 }
 
 export interface GameConfig {
@@ -38,6 +40,8 @@ export interface AddResultInput {
   kills: number;
   placement: number;
   killMultiplier?: number;
+  logoUrl?: string;
+  abbreviation?: string;
 }
 
 export interface MatchResult {
@@ -45,4 +49,6 @@ export interface MatchResult {
   kills: number;
   placement: number;
   killMultiplier?: number;
+  logoUrl?: string;
+  abbreviation?: string;
 }

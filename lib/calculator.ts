@@ -80,6 +80,8 @@ function createTeam(game: GameType, result: MatchResult): Team {
     bestPlacement: Number.MAX_SAFE_INTEGER,
     rank: 0,
     trend: 'new',
+    logoUrl: result.logoUrl,
+    abbreviation: result.abbreviation,
   };
 }
 

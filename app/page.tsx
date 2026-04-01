@@ -158,6 +158,9 @@ export default function Home() {
       teamName: result.teamName.trim(),
       kills: result.kills,
       placement: result.placement,
+      killMultiplier: result.killMultiplier,
+      logoUrl: result.logoUrl,
+      abbreviation: result.abbreviation,
     }));
 
     setResultsByGame((prev) => {

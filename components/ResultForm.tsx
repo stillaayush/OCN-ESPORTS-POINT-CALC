@@ -14,6 +14,8 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
   const [kills, setKills] = useState<string>('');
   const [placement, setPlacement] = useState<string>('');
   const [killMultiplier, setKillMultiplier] = useState<string>('1');
+  const [logoUrl, setLogoUrl] = useState<string>('');
+  const [abbreviation, setAbbreviation] = useState<string>('');
   const [bulkRows, setBulkRows] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [bulkError, setBulkError] = useState<string>('');
@@ -53,12 +55,16 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
       kills: killsNum,
       placement: placementNum,
       killMultiplier: killMultiplierNum,
+      logoUrl: logoUrl.trim() || undefined,
+      abbreviation: abbreviation.trim() || undefined,
     });
 
     setTeamName('');
     setKills('');
     setPlacement('');
     setKillMultiplier('1');
+    setLogoUrl('');
+    setAbbreviation('');
   };
 
   const handleBulkAdd = () => {
@@ -185,6 +191,33 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
           <option value="1.5">1.5x Boost Round</option>
           <option value="2">2.0x OCN Power Round</option>
         </select>
+      </div>
+
+      <div>
+        <label className="mb-2 block text-xs font-bold uppercase tracking-[0.25em] text-red-300">
+          Team Logo URL <span className="font-normal text-red-500">(Optional)</span>
+        </label>
+        <input
+          type="url"
+          value={logoUrl}
+          onChange={(e) => setLogoUrl(e.target.value)}
+          placeholder="https://example.com/logo.png"
+          className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono text-sm text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-xs font-bold uppercase tracking-[0.25em] text-red-300">
+          Team Abbreviation <span className="font-normal text-red-500">(Optional)</span>
+        </label>
+        <input
+          type="text"
+          value={abbreviation}
+          onChange={(e) => setAbbreviation(e.target.value.toUpperCase().slice(0, 3))}
+          maxLength={3}
+          placeholder="TX"
+          className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono font-bold text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+        />
       </div>
 
       {error && (

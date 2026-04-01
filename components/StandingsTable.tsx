@@ -9,6 +9,16 @@ interface StandingsTableProps {
   tableId: string;
 }
 
+const getTeamInitials = (name: string, abbreviation?: string): string => {
+  if (abbreviation) return abbreviation;
+  return name
+    .split(' ')
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 3);
+};
+
 export default function StandingsTable({ teams, onDeleteTeam, tableId }: StandingsTableProps) {
   const sortedTeams = [...teams].sort((a, b) => a.rank - b.rank);
   const topFragger =
@@ -66,7 +76,24 @@ export default function StandingsTable({ teams, onDeleteTeam, tableId }: Standin
                   <td className="px-4 py-3 font-mono font-bold text-red-300">{index + 1}</td>
                   <td className="px-4 py-3">{renderTrend(team.trend)}</td>
                   <td className="px-4 py-3 font-bold uppercase tracking-wide text-red-100">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
+                      {/* Team Logo or Placeholder */}
+                      {team.logoUrl ? (
+                        <img
+                          src={team.logoUrl}
+                          alt={`${team.name} logo`}
+                          className="h-10 w-10 rounded object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 items-center justify-center rounded-md border border-red-500 bg-red-950/60">
+                          <span className="text-xs font-black uppercase tracking-widest text-red-300">
+                            {getTeamInitials(team.name, team.abbreviation)}
+                          </span>
+                        </div>
+                      )}
                       <span>{team.name}</span>
                       {team.id === topFragger && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/70 bg-amber-950/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
