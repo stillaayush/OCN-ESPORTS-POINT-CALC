@@ -259,44 +259,38 @@ export default function Home() {
         </div>
       </div>
 
-      <header className="print-hidden mx-auto mb-8 max-w-6xl rounded-2xl border border-red-900/70 bg-black/70 p-6 backdrop-blur-sm">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-4xl font-black italic uppercase tracking-[0.2em] text-[#ff0000] sm:text-5xl">
-                OCN ESP CALC
-              </h1>
-              <span className="inline-flex rounded-full border border-red-500 bg-red-600/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-red-200">
-                Version 2.0
-              </span>
-            </div>
-            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-red-300">
-              SYSTEM_STATUS: ACTIVE // MULTI_GAME_ENGINE_READY
-            </p>
-            <input
-              type="text"
-              value={tournamentName}
-              onChange={(e) => setTournamentName(e.target.value.toUpperCase())}
-              placeholder="ENTER TOURNAMENT NAME"
-              className="mt-3 w-full max-w-md rounded-lg border border-red-900 bg-black px-3 py-2 text-xs font-black uppercase tracking-[0.15em] text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
-            />
-          </div>
+      <header className="print-hidden mx-auto mb-8 max-w-5xl rounded-2xl border border-white/10 bg-[#0b0b0b] p-8">
+        <div className="text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-400">Official Tournament Engine</p>
+          <h1 className="mt-3 text-4xl font-black uppercase tracking-[0.28em] text-[#bc0000] sm:text-5xl">
+            OCN ESP CALC
+          </h1>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.24em] text-zinc-500">
+            Stealth Analytics Platform
+          </p>
+          <input
+            type="text"
+            value={tournamentName}
+            onChange={(e) => setTournamentName(e.target.value.toUpperCase())}
+            placeholder="ENTER TOURNAMENT NAME"
+            className="mx-auto mt-5 w-full max-w-lg rounded-lg border border-zinc-700 bg-[#050505] px-4 py-3 text-center text-xs font-black uppercase tracking-[0.16em] text-zinc-100 placeholder:text-zinc-600 focus:border-[#bc0000] focus:outline-none"
+          />
+        </div>
 
-          <div className="flex flex-wrap gap-2">
-            {(['BGMI', 'Valorant', 'Free Fire', 'CODM'] as GameType[]).map((game) => (
-              <button
-                key={game}
-                onClick={() => setCurrentGame(game)}
-                className={`rounded-lg border px-4 py-2 text-xs font-black uppercase tracking-[0.2em] transition ${
-                  currentGame === game
-                    ? 'border-red-500 bg-red-600 text-black'
-                    : 'border-red-900 bg-black text-red-300 hover:border-red-600'
-                }`}
-              >
-                {game}
-              </button>
-            ))}
-          </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {(['BGMI', 'Valorant', 'Free Fire', 'CODM'] as GameType[]).map((game) => (
+            <button
+              key={game}
+              onClick={() => setCurrentGame(game)}
+              className={`rounded-lg border px-4 py-2 text-xs font-black uppercase tracking-[0.2em] transition ${
+                currentGame === game
+                  ? 'border-[#bc0000] bg-[#bc0000] text-black'
+                  : 'border-zinc-700 bg-[#050505] text-zinc-300 hover:border-[#bc0000] hover:text-zinc-100'
+              }`}
+            >
+              {game}
+            </button>
+          ))}
         </div>
       </header>
 

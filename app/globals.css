@@ -2,15 +2,16 @@
 
 :root {
   --background: #050505;
-  --foreground: #f3f4f6;
-  --accent-primary: #ff0000;
+  --foreground: #ededed;
+  --accent-primary: #bc0000;
+  --surface: #121212;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent-primary: var(--accent-primary);
-  --font-sans: var(--font-orbitron), "Inter", var(--font-geist-sans), sans-serif;
+  --font-sans: var(--font-inter), var(--font-geist-sans), "Roboto", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -22,51 +23,16 @@
 }
 
 body {
-  background:
-    radial-gradient(circle at 15% 20%, rgba(127, 0, 0, 0.18) 0%, transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(94, 0, 0, 0.14) 0%, transparent 45%),
-    linear-gradient(160deg, #020202 0%, #090909 45%, #0e0404 100%);
+  background: linear-gradient(180deg, #050505 0%, #0a0a0a 100%);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family: var(--font-inter), var(--font-geist-sans), "Roboto", sans-serif;
   min-height: 100vh;
 }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 40;
-  opacity: 0.2;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 0, 0, 0.08) 0,
-      rgba(255, 0, 0, 0.08) 1px,
-      transparent 1px,
-      transparent 4px
-    );
-  mix-blend-mode: screen;
-  animation: scanlineShift 7s linear infinite;
-}
-
-@keyframes scanlineShift {
-  from {
-    transform: translateY(0);
-  }
-
-  to {
-    transform: translateY(8px);
-  }
-}
-
-.text-red-500,
-.text-red-400,
-.text-red-300,
-.text-red-200,
-.text-\[\#ff0000\] {
-  text-shadow: 0 0 6px color-mix(in srgb, var(--accent-primary) 50%, transparent),
-    0 0 14px color-mix(in srgb, var(--accent-primary) 35%, transparent);
+h1,
+h2,
+h3 {
+  letter-spacing: 0.18em;
 }
 
 @page {
