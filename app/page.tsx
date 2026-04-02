@@ -5,6 +5,7 @@ import { Activity, Settings2, Swords, Trophy } from 'lucide-react';
 import ExportButton from '@/components/ExportButton';
 import PrintActions from '@/components/PrintActions';
 import ResultForm from '@/components/ResultForm';
+import SponsorSection from '@/components/SponsorSection';
 import StandingsTable from '@/components/StandingsTable';
 import ToastStack, { ToastItem } from '@/components/ToastStack';
 import { AddResultInput, CodmConfig, GameType, MatchResult, Team } from '@/types';
@@ -394,6 +395,8 @@ export default function Home() {
           />
         </section>
       </div>
+
+      <SponsorSection />
     </main>
   );
 }
