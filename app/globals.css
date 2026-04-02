@@ -68,3 +68,68 @@ body::before {
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent-primary) 50%, transparent),
     0 0 14px color-mix(in srgb, var(--accent-primary) 35%, transparent);
 }
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  :root {
+    --background: #ffffff;
+    --foreground: #000000;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-geist-sans), sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .print-hidden {
+    display: none !important;
+  }
+
+  .print-header {
+    display: block !important;
+  }
+
+  .standings-print-surface {
+    background: #ffffff !important;
+    border: 1px solid #1a1a1a !important;
+    box-shadow: none !important;
+    color: #000000 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    page-break-inside: avoid;
+  }
+
+  .standings-print-surface * {
+    text-shadow: none !important;
+    box-shadow: none !important;
+    color: #000000 !important;
+  }
+
+  .standings-print-surface table,
+  .standings-table {
+    width: 100% !important;
+    min-width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .standings-print-surface th,
+  .standings-print-surface td {
+    border-color: #1a1a1a !important;
+    background: #ffffff !important;
+  }
+
+  .standings-print-surface img {
+    print-color-adjust: exact;
+  }
+}

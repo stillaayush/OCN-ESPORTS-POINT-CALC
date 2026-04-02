@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Settings2, Swords, Trophy } from 'lucide-react';
 import ExportButton from '@/components/ExportButton';
+import PrintActions from '@/components/PrintActions';
 import ResultForm from '@/components/ResultForm';
 import StandingsTable from '@/components/StandingsTable';
 import ToastStack, { ToastItem } from '@/components/ToastStack';
@@ -72,6 +73,7 @@ export default function Home() {
   const [codmPlacementInput, setCodmPlacementInput] = useState<string>(
     formatPlacementMap(OCN_DEFAULT_CODM_CONFIG.placementMap)
   );
+  const [isPrintPreview, setIsPrintPreview] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -237,7 +239,27 @@ export default function Home() {
     <main className="min-h-screen px-4 py-8 sm:px-8 lg:px-12">
       <ToastStack toasts={toasts} />
 
-      <header className="mx-auto mb-8 max-w-6xl rounded-2xl border border-red-900/70 bg-black/70 p-6 backdrop-blur-sm">
+      <div className="print-header relative mb-6 hidden overflow-hidden rounded-xl border border-black/20 bg-white p-4 print:block">
+        <div className="absolute right-4 top-4 -rotate-12 border border-black/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-black/50">
+          Verified by OCN Engine
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="inline-flex items-center gap-3">
+            <div className="print-brand-logo inline-flex h-10 w-10 items-center justify-center rounded border border-black text-sm font-black tracking-widest text-black">
+              OCN
+            </div>
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.28em] text-black">Official Tournament Standings</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-black/75">{tournamentName || 'OCN CHAMPIONSHIP'}</p>
+            </div>
+          </div>
+          <p className="text-right text-[10px] font-semibold uppercase tracking-[0.14em] text-black/75">
+            {new Date().toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      <header className="print-hidden mx-auto mb-8 max-w-6xl rounded-2xl border border-red-900/70 bg-black/70 p-6 backdrop-blur-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-3">
@@ -278,8 +300,8 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[360px_minmax(0,1fr)] print:block print:max-w-none">
+        <aside className="print-hidden space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
               <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
@@ -305,7 +327,7 @@ export default function Home() {
             <p className="text-lg font-black uppercase tracking-[0.2em] text-red-200">{currentGame}</p>
           </div>
 
-          <div>
+          <div className="add-team-form print-hidden">
             <ResultForm
               onSubmit={(result) => handleAddResults([result])}
               onBulkSubmit={(results) => handleAddResults(results)}
@@ -346,6 +368,21 @@ export default function Home() {
             </div>
           )}
 
+          <PrintActions
+            targetId={standingsTableId}
+            fileName={`${tournamentName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'ocn-esp-calc'}-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
+            isPrintPreview={isPrintPreview}
+            onTogglePrintPreview={() => setIsPrintPreview((prev) => !prev)}
+            onPrintSuccess={() => pushToast('success', 'Print dialog opened')}
+            onPrintError={() => pushToast('error', 'Unable to open print dialog')}
+            onPdfSuccess={() => pushToast('export', 'PDF saved')}
+            onPdfError={() => pushToast('error', 'PDF export failed')}
+            onShareSuccess={() => pushToast('success', 'PDF shared')}
+            onShareError={() =>
+              pushToast('error', 'Share failed or unavailable. Use Save as PDF instead.')
+            }
+          />
+
           <ExportButton
             targetId={standingsTableId}
             fileName={`${tournamentName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'ocn-esp-calc'}-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
@@ -354,8 +391,13 @@ export default function Home() {
           />
         </aside>
 
-        <section>
-          <StandingsTable teams={activeTeams} onDeleteTeam={handleDeleteTeam} tableId={standingsTableId} />
+        <section className="print:w-full">
+          <StandingsTable
+            teams={activeTeams}
+            onDeleteTeam={handleDeleteTeam}
+            tableId={standingsTableId}
+            isPrintPreview={isPrintPreview}
+          />
         </section>
       </div>
     </main>
