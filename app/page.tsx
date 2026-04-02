@@ -1,403 +1,332 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Settings2, Swords, Trophy } from 'lucide-react';
-import ExportButton from '@/components/ExportButton';
-import PrintActions from '@/components/PrintActions';
-import ResultForm from '@/components/ResultForm';
-import SponsorSection from '@/components/SponsorSection';
-import StandingsTable from '@/components/StandingsTable';
-import ToastStack, { ToastItem } from '@/components/ToastStack';
-import { AddResultInput, CodmConfig, GameType, MatchResult, Team } from '@/types';
-import { buildStandingsFromResults, toTeamId } from '@/lib/calculator';
-import { OCN_DEFAULT_CODM_CONFIG } from '@/lib/games';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Reorder, motion } from 'framer-motion';
+import { toPng } from 'html-to-image';
+import { Crown, Download, Network, Radar, Zap } from 'lucide-react';
+import AnalyticsModal from '@/components/AnalyticsModal';
+import LeaderboardErrorBoundary from '@/components/LeaderboardErrorBoundary';
+import TerminalSkeleton from '@/components/TerminalSkeleton';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { MatchRecord, Team, TournamentStanding } from '@/types/schema';
 
-const STORAGE_KEY = 'ocn-esp-calc-v2';
-
-const EMPTY_TEAMS: Record<GameType, Team[]> = {
-  BGMI: [],
-  Valorant: [],
-  'Free Fire': [],
-  CODM: [],
-};
-
-const EMPTY_RESULTS: Record<GameType, MatchResult[]> = {
-  BGMI: [],
-  Valorant: [],
-  'Free Fire': [],
-  CODM: [],
-};
-
-function formatPlacementMap(map: Record<number, number>): string {
-  return Object.entries(map)
-    .sort((a, b) => Number(a[0]) - Number(b[0]))
-    .map(([placement, points]) => `${placement}:${points}`)
-    .join(', ');
+interface StandingsResponse {
+  teams: Team[];
+  records: MatchRecord[];
+  standings: TournamentStanding[];
 }
 
-function parsePlacementMap(input: string): Record<number, number> | null {
-  const pairs = input
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean);
+interface StandingWithTeam extends TournamentStanding {
+  team: Team;
+}
 
-  if (pairs.length === 0) {
-    return null;
+async function fetchStandingsData() {
+  const response = await fetch('/api/standings', { cache: 'no-store' });
+  const body = (await response.json()) as StandingsResponse & { error?: string };
+
+  if (!response.ok) {
+    throw new Error(body.error ?? 'Unable to load standings');
   }
 
-  const map: Record<number, number> = {};
+  return body;
+}
 
-  for (const pair of pairs) {
-    const [placementRaw, pointsRaw] = pair.split(':').map((part) => part.trim());
-    const placement = parseInt(placementRaw, 10);
-    const points = parseInt(pointsRaw, 10);
+function ConnectingScreen() {
+  const statusLines = ['BOOTING OCN VISUAL ENGINE', 'WAITING FOR SUPABASE LINK', 'NEURAL OVERLAY STANDBY'];
 
-    if (Number.isNaN(placement) || Number.isNaN(points) || placement <= 0 || points < 0) {
-      return null;
-    }
-
-    map[placement] = points;
-  }
-
-  return map;
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-8 text-white">
+      <section className="cyber-glass relative w-full max-w-4xl rounded-[28px] border border-red-600/60 px-6 py-8 shadow-[0_0_80px_rgba(255,0,0,0.15)] sm:px-10">
+        <div className="mb-6 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.42em] text-white/70">
+          <span>OCN Broadcast System</span>
+          <span>SECURE LINK</span>
+        </div>
+        <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.4em] text-red-400/90">
+              Connecting to OCN Neural Link...
+            </p>
+            <h1 className="mt-4 max-w-2xl text-4xl font-black uppercase leading-[0.95] text-white sm:text-6xl">
+              Live standings are loading from the broadcast core.
+            </h1>
+            <p className="mt-5 max-w-xl text-sm font-medium uppercase tracking-[0.2em] text-white/70 sm:text-base">
+              The leaderboard unlocks automatically once the Supabase URL and anon key are provided.
+            </p>
+          </div>
+          <div className="rounded-3xl border border-red-600/50 bg-black/80 p-5 shadow-[inset_0_0_0_1px_rgba(255,0,0,0.1)]">
+            <div className="mb-4 flex items-center gap-3 border-b border-red-600/30 pb-4 text-red-400">
+              <Network className="h-5 w-5" />
+              <span className="text-xs font-black uppercase tracking-[0.3em]">Terminal Status</span>
+            </div>
+            <div className="space-y-3 font-mono text-sm uppercase tracking-[0.18em] text-white/80">
+              {statusLines.map((line) => (
+                <p key={line} className="flex items-center justify-between rounded-xl border border-red-600/25 bg-red-950/35 px-4 py-3">
+                  <span>{line}</span>
+                  <span className="text-red-400">OK</span>
+                </p>
+              ))}
+            </div>
+            <div className="mt-5 flex items-center gap-3 text-red-400">
+              <Zap className="h-4 w-4" />
+              <p className="text-[10px] font-black uppercase tracking-[0.35em]">
+                Awaiting credentials update in <span className="text-white">.env.local</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export default function Home() {
-  const [currentGame, setCurrentGame] = useState<GameType>('BGMI');
-  const [tournamentName, setTournamentName] = useState<string>('OCN CHAMPIONSHIP');
-  const [teamsByGame, setTeamsByGame] = useState<Record<GameType, Team[]>>(EMPTY_TEAMS);
-  const [resultsByGame, setResultsByGame] = useState<Record<GameType, MatchResult[]>>(EMPTY_RESULTS);
-  const [codmConfig, setCodmConfig] = useState<CodmConfig>(OCN_DEFAULT_CODM_CONFIG);
-  const [codmKillPointInput, setCodmKillPointInput] = useState<string>(
-    String(OCN_DEFAULT_CODM_CONFIG.killPoint)
-  );
-  const [codmPlacementInput, setCodmPlacementInput] = useState<string>(
-    formatPlacementMap(OCN_DEFAULT_CODM_CONFIG.placementMap)
-  );
-  const [isPrintPreview, setIsPrintPreview] = useState(false);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+  const [isExporting, setIsExporting] = useState(false);
+  const [rows, setRows] = useState<StandingWithTeam[]>([]);
+  const queryClient = useQueryClient();
 
-  const activeTeams = teamsByGame[currentGame];
-  const standingsTableId = `standings-${currentGame.toLowerCase().replace(/\s+/g, '-')}`;
+  const standingsQuery = useQuery({
+    queryKey: ['standings'],
+    queryFn: fetchStandingsData,
+    enabled: isSupabaseConfigured,
+  });
 
-  const totalKills = useMemo(
-    () => activeTeams.reduce((sum, team) => sum + team.kills, 0),
-    [activeTeams]
-  );
-
-  const pushToast = (kind: ToastItem['kind'], message: string) => {
-    const id = `${Date.now()}-${Math.random()}`;
-    const toast: ToastItem = { id, kind, message };
-
-    setToasts((prev) => [...prev, toast]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 2600);
-  };
+  const data =
+    standingsQuery.data ??
+    ({
+      teams: [],
+      records: [],
+      standings: [],
+    } as StandingsResponse);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (!isSupabaseConfigured) {
+      return;
+    }
 
-    if (!saved) {
-      setHydrated(true);
+    const channel = supabase
+      .channel('public-standings-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'match_results' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['standings'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['standings'] });
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  const standings = useMemo<StandingWithTeam[]>(() => {
+    const teamsById = new Map(data.teams.map((team) => [team.id, team]));
+
+    return data.standings
+      .map((standing) => {
+        const team = teamsById.get(standing.team_id);
+        return team ? { ...standing, team } : null;
+      })
+      .filter((entry): entry is StandingWithTeam => Boolean(entry));
+  }, [data.standings, data.teams]);
+
+  useEffect(() => {
+    setRows(standings);
+  }, [standings]);
+
+  const selectedStanding = rows.find((standing) => standing.team_id === selectedTeamId) ?? null;
+  const selectedTeam = selectedStanding?.team ?? null;
+
+  const fragLeaders = useMemo(() => {
+    if (data.records.length === 0) {
+      return [] as Array<{ player: string; kills: number; team: string }>;
+    }
+
+    const latestMatchNumber = Math.max(...data.records.map((record) => record.match_number));
+    const latestRecords = data.records.filter((record) => record.match_number === latestMatchNumber);
+    const leaders = latestRecords.flatMap((record) => {
+      const teamName = data.teams.find((team) => team.id === record.team_id)?.name ?? 'TEAM';
+      return (record.player_kills ?? []).map((entry) => ({
+        player: entry.player_name,
+        kills: entry.kills,
+        team: teamName,
+      }));
+    });
+
+    return leaders.sort((a, b) => b.kills - a.kills).slice(0, 5);
+  }, [data.records, data.teams]);
+
+  const handleDownloadResults = async () => {
+    const node = document.getElementById('ocn-leaderboard-capture');
+
+    if (!node) {
       return;
     }
 
     try {
-      const parsed = JSON.parse(saved) as {
-        currentGame?: GameType;
-        tournamentName?: string;
-        resultsByGame?: Record<GameType, MatchResult[]>;
-        codmConfig?: CodmConfig;
-      };
-
-      const nextResults = {
-        ...EMPTY_RESULTS,
-        ...(parsed.resultsByGame ?? {}),
-      };
-
-      const nextCodm = parsed.codmConfig ?? OCN_DEFAULT_CODM_CONFIG;
-      const loadedGame = parsed.currentGame ?? 'BGMI';
-      const loadedTournamentName = parsed.tournamentName?.trim() || 'OCN CHAMPIONSHIP';
-
-      setCurrentGame(loadedGame);
-      setTournamentName(loadedTournamentName);
-      setResultsByGame(nextResults);
-      setCodmConfig(nextCodm);
-      setCodmKillPointInput(String(nextCodm.killPoint));
-      setCodmPlacementInput(formatPlacementMap(nextCodm.placementMap));
-      setTeamsByGame({
-        BGMI: buildStandingsFromResults('BGMI', nextResults.BGMI, nextCodm),
-        Valorant: buildStandingsFromResults('Valorant', nextResults.Valorant, nextCodm),
-        'Free Fire': buildStandingsFromResults('Free Fire', nextResults['Free Fire'], nextCodm),
-        CODM: buildStandingsFromResults('CODM', nextResults.CODM, nextCodm),
+      setIsExporting(true);
+      const image = await toPng(node, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: '#020202',
       });
-    } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
+
+      const link = document.createElement('a');
+      link.href = image;
+      link.download = `ocn-oddsocean-results-${Date.now()}.png`;
+      link.click();
     } finally {
-      setHydrated(true);
+      setIsExporting(false);
     }
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        currentGame,
-        tournamentName,
-        resultsByGame,
-        codmConfig,
-      })
-    );
-  }, [codmConfig, currentGame, hydrated, resultsByGame, tournamentName]);
-
-  const handleAddResults = (results: AddResultInput[]) => {
-    const normalized = results.map((result) => ({
-      teamName: result.teamName.trim(),
-      kills: result.kills,
-      players: result.players,
-      placement: result.placement,
-      killMultiplier: result.killMultiplier,
-      logoUrl: result.logoUrl,
-      abbreviation: result.abbreviation,
-    }));
-
-    setResultsByGame((prev) => {
-      const nextGameResults = [...prev[currentGame], ...normalized];
-      const next = {
-        ...prev,
-        [currentGame]: nextGameResults,
-      };
-
-      setTeamsByGame((prevTeams) => ({
-        ...prevTeams,
-        [currentGame]: buildStandingsFromResults(
-          currentGame,
-          nextGameResults,
-          codmConfig,
-          prevTeams[currentGame]
-        ),
-      }));
-
-      return next;
-    });
-
-    pushToast('success',
-      results.length > 1 ? `Added ${results.length} match results` : 'Result added successfully');
   };
 
-  const handleDeleteTeam = (teamId: string) => {
-    const team = activeTeams.find((entry) => entry.id === teamId);
-
-    if (!team) {
-      return;
-    }
-
-    setResultsByGame((prev) => {
-      const filtered = prev[currentGame].filter(
-        (result) => toTeamId(currentGame, result.teamName) !== teamId
-      );
-
-      const next = {
-        ...prev,
-        [currentGame]: filtered,
-      };
-
-      setTeamsByGame((prevTeams) => ({
-        ...prevTeams,
-        [currentGame]: buildStandingsFromResults(currentGame, filtered, codmConfig, prevTeams[currentGame]),
-      }));
-
-      return next;
-    });
-
-    pushToast('delete', `Deleted ${team.name}`);
-  };
-
-  const handleApplyCodmConfig = () => {
-    const killPoint = parseInt(codmKillPointInput, 10);
-    const placementMap = parsePlacementMap(codmPlacementInput);
-
-    if (Number.isNaN(killPoint) || killPoint < 0 || !placementMap) {
-      pushToast('error', 'Invalid CODM config. Use format: 1:15, 2:12');
-      return;
-    }
-
-    const nextConfig: CodmConfig = { killPoint, placementMap };
-    setCodmConfig(nextConfig);
-    setTeamsByGame((prev) => ({
-      ...prev,
-      CODM: buildStandingsFromResults('CODM', resultsByGame.CODM, nextConfig, prev.CODM),
-    }));
-    pushToast('success', 'CODM custom points applied');
-  };
+  if (!isSupabaseConfigured) {
+    return <ConnectingScreen />;
+  }
 
   return (
-    <main className="min-h-screen px-4 py-8 sm:px-8 lg:px-12">
-      <ToastStack toasts={toasts} />
-
-      <div className="print-header relative mb-6 hidden overflow-hidden rounded-xl border border-black/20 bg-white p-4 print:block">
-        <div className="absolute right-4 top-4 -rotate-12 border border-black/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-black/50">
-          Verified by OCN Engine
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-3">
-            <div className="print-brand-logo inline-flex h-10 w-10 items-center justify-center rounded border border-black text-sm font-black tracking-widest text-black">
-              OCN
-            </div>
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.28em] text-black">Official Tournament Standings</p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-black/75">{tournamentName || 'OCN CHAMPIONSHIP'}</p>
-            </div>
-          </div>
-          <p className="text-right text-[10px] font-semibold uppercase tracking-[0.14em] text-black/75">
-            {new Date().toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      <header className="print-hidden mx-auto mb-8 max-w-5xl rounded-2xl border border-white/10 bg-[#0b0b0b] p-8">
-        <div className="text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-400">Official Tournament Engine</p>
-          <h1 className="mt-3 text-4xl font-black uppercase tracking-[0.28em] text-[#bc0000] sm:text-5xl">
-            OCN ESP CALC
-          </h1>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.24em] text-zinc-500">
-            Stealth Analytics Platform
-          </p>
-          <input
-            type="text"
-            value={tournamentName}
-            onChange={(e) => setTournamentName(e.target.value.toUpperCase())}
-            placeholder="ENTER TOURNAMENT NAME"
-            className="mx-auto mt-5 w-full max-w-lg rounded-lg border border-zinc-700 bg-[#050505] px-4 py-3 text-center text-xs font-black uppercase tracking-[0.16em] text-zinc-100 placeholder:text-zinc-600 focus:border-[#bc0000] focus:outline-none"
-          />
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          {(['BGMI', 'Valorant', 'Free Fire', 'CODM'] as GameType[]).map((game) => (
-            <button
-              key={game}
-              onClick={() => setCurrentGame(game)}
-              className={`rounded-lg border px-4 py-2 text-xs font-black uppercase tracking-[0.2em] transition ${
-                currentGame === game
-                  ? 'border-[#bc0000] bg-[#bc0000] text-black'
-                  : 'border-zinc-700 bg-[#050505] text-zinc-300 hover:border-[#bc0000] hover:text-zinc-100'
-              }`}
+    <main className="min-h-screen overflow-hidden px-4 pb-24 pt-6 text-white sm:px-6 lg:px-10">
+      <LeaderboardErrorBoundary>
+        <div className="mx-auto flex max-w-7xl flex-col gap-5">
+          <div className="overflow-hidden rounded-full border border-red-500/40 bg-black/80 py-3 shadow-[0_0_26px_rgba(255,0,0,0.12)]">
+            <motion.div
+              initial={{ x: 0 }}
+              animate={{ x: ['0%', '-50%'] }}
+              transition={{ duration: 18, ease: 'linear', repeat: Infinity }}
+              className="flex w-max items-center whitespace-nowrap text-[11px] font-black uppercase tracking-[0.34em] text-red-300"
             >
-              {game}
+              {fragLeaders.length > 0 ? (
+                [...fragLeaders, ...fragLeaders].map((leader, index) => (
+                  <span key={`${leader.player}-${index}`} className="px-8">
+                    TOP FRAGGERS: {leader.player} / {leader.team} / {leader.kills} KILLS
+                  </span>
+                ))
+              ) : (
+                <span className="px-8">TOP FRAGGERS WILL APPEAR WHEN PLAYER KILL DATA IS AVAILABLE</span>
+              )}
+            </motion.div>
+          </div>
+
+          <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.42em] text-white/55">OCN Broadcast Leaderboard</p>
+              <h1 className="mt-2 text-4xl font-black uppercase leading-none text-white sm:text-6xl">
+                Cyber-Stealth Standings
+              </h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleDownloadResults()}
+              disabled={isExporting}
+              className="inline-flex items-center gap-2 self-start rounded-full border border-red-500/70 bg-transparent px-4 py-3 text-[11px] font-black uppercase tracking-[0.28em] text-white transition duration-300 hover:bg-red-500 hover:text-black disabled:opacity-60"
+            >
+              <Download className="h-4 w-4" />
+              {isExporting ? 'Generating Graphic...' : 'Download Results'}
             </button>
-          ))}
-        </div>
-      </header>
+          </section>
 
-      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[360px_minmax(0,1fr)] print:block print:max-w-none">
-        <aside className="print-hidden space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
-              <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
-                <Trophy className="h-4 w-4" />
-                Teams
-              </p>
-              <p className="font-mono text-2xl font-black text-red-100">{activeTeams.length}</p>
-            </div>
-            <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
-              <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
-                <Swords className="h-4 w-4" />
-                Kills
-              </p>
-              <p className="font-mono text-2xl font-black text-red-100">{totalKills}</p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-red-900/70 bg-black/70 p-4">
-            <p className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-red-400">
-              <Activity className="h-4 w-4" />
-              Active Profile
-            </p>
-            <p className="text-lg font-black uppercase tracking-[0.2em] text-red-200">{currentGame}</p>
-          </div>
-
-          <div className="add-team-form print-hidden">
-            <ResultForm
-              onSubmit={(result) => handleAddResults([result])}
-              onBulkSubmit={(results) => handleAddResults(results)}
-            />
-          </div>
-
-          {currentGame === 'CODM' && (
-            <div className="space-y-3 rounded-xl border border-red-900/70 bg-black/70 p-4">
-              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-red-400">
-                <Settings2 className="h-4 w-4" />
-                CODM Custom Points
-              </p>
-
-              <input
-                type="number"
-                min="0"
-                value={codmKillPointInput}
-                onChange={(e) => setCodmKillPointInput(e.target.value)}
-                placeholder="Kill Point"
-                className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono font-bold text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
-              />
-
-              <textarea
-                rows={4}
-                value={codmPlacementInput}
-                onChange={(e) => setCodmPlacementInput(e.target.value)}
-                placeholder="1:15, 2:12, 3:10"
-                className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono text-xs text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
-              />
-
-              <button
-                type="button"
-                onClick={handleApplyCodmConfig}
-                className="inline-flex w-full items-center justify-center rounded-lg border border-red-700 bg-black px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-red-300 transition hover:border-red-500 hover:text-red-100"
-              >
-                Apply CODM Config
-              </button>
+          {standingsQuery.isLoading && <TerminalSkeleton rows={12} />}
+          {standingsQuery.isError && (
+            <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-red-600/60 bg-red-950/40 p-4 text-center text-sm text-white">
+              {standingsQuery.error instanceof Error ? standingsQuery.error.message : 'Unable to load standings'}
             </div>
           )}
 
-          <PrintActions
-            targetId={standingsTableId}
-            fileName={`${tournamentName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'ocn-esp-calc'}-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
-            isPrintPreview={isPrintPreview}
-            onTogglePrintPreview={() => setIsPrintPreview((prev) => !prev)}
-            onPrintSuccess={() => pushToast('success', 'Print dialog opened')}
-            onPrintError={() => pushToast('error', 'Unable to open print dialog')}
-            onPdfSuccess={() => pushToast('export', 'PDF saved')}
-            onPdfError={() => pushToast('error', 'PDF export failed')}
-            onShareSuccess={() => pushToast('success', 'PDF shared')}
-            onShareError={() =>
-              pushToast('error', 'Share failed or unavailable. Use Save as PDF instead.')
-            }
-          />
+          {!standingsQuery.isLoading && !standingsQuery.isError && (
+            <section
+              id="ocn-leaderboard-capture"
+              className="cyber-glass relative overflow-hidden rounded-[28px] border border-red-500/50 p-4 shadow-[0_0_70px_rgba(255,0,0,0.12)] sm:p-5"
+            >
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,0,0,0.08),transparent_40%,rgba(255,0,0,0.05))]" />
+              <div className="relative flex items-center justify-between border-b border-red-500/25 pb-4">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/55">Real-time standings</p>
+                  <p className="mt-2 text-xs font-black uppercase tracking-[0.28em] text-red-300">
+                    15-point placement system · kills + placement points
+                  </p>
+                </div>
+                <div className="hidden items-center gap-2 rounded-full border border-red-500/40 bg-black/65 px-4 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-white/70 sm:flex">
+                  <Radar className="h-4 w-4 text-red-400" />
+                  Live broadcast feed
+                </div>
+              </div>
 
-          <ExportButton
-            targetId={standingsTableId}
-            fileName={`${tournamentName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'ocn-esp-calc'}-${currentGame.toLowerCase().replace(/\s+/g, '-')}`}
-            onSuccess={() => pushToast('export', 'PNG exported')}
-            onError={() => pushToast('error', 'Export failed')}
-          />
-        </aside>
+              <Reorder.Group axis="y" values={rows} onReorder={setRows} className="mt-5 space-y-3">
+                {rows.map((entry, index) => {
+                  const isChampion = index === 0;
 
-        <section className="print:w-full">
-          <StandingsTable
-            teams={activeTeams}
-            onDeleteTeam={handleDeleteTeam}
-            tableId={standingsTableId}
-            isPrintPreview={isPrintPreview}
-          />
-        </section>
-      </div>
+                  return (
+                    <Reorder.Item key={entry.team_id} value={entry} className="list-none">
+                      <motion.div
+                        layout
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                        className={`cyber-glass grid grid-cols-[72px_1fr_100px_120px] items-center gap-3 rounded-[22px] border px-4 py-4 shadow-[0_0_30px_rgba(255,0,0,0.08)] sm:grid-cols-[88px_1fr_110px_120px_120px] ${
+                          isChampion ? 'winner-glow border-red-500/90' : 'border-red-500/35'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 font-mono text-3xl font-black text-white">
+                          <span className="text-red-400">{index + 1}</span>
+                          {isChampion && <Crown className="h-5 w-5 text-red-400" />}
+                        </div>
+                        <button type="button" onClick={() => setSelectedTeamId(entry.team_id)} className="min-w-0 text-left">
+                          <p className="truncate text-[15px] font-black uppercase tracking-[0.22em] text-white sm:text-xl">
+                            {entry.team.name}
+                          </p>
+                          {isChampion && (
+                            <p className="mt-1 text-[10px] font-black uppercase tracking-[0.34em] text-red-300">
+                              Championship Glow
+                            </p>
+                          )}
+                        </button>
+                        <div className="text-right">
+                          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50">Kills</p>
+                          <p className="mt-1 font-mono text-xl font-black text-white">{entry.totalKills}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50">WWCD</p>
+                          <p className="mt-1 font-mono text-xl font-black text-white">{entry.totalWWCDs}</p>
+                        </div>
+                        <div className="col-span-4 mt-2 flex items-center justify-between border-t border-red-500/20 pt-3 sm:col-span-1 sm:mt-0 sm:border-0 sm:pt-0">
+                          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 sm:hidden">Total</p>
+                          <p className="font-mono text-3xl font-black text-red-400 sm:col-start-5 sm:text-right">
+                            {entry.totalPoints}
+                          </p>
+                        </div>
+                      </motion.div>
+                    </Reorder.Item>
+                  );
+                })}
+              </Reorder.Group>
+            </section>
+          )}
+        </div>
 
-      <SponsorSection />
+        <AnalyticsModal
+          open={Boolean(selectedTeam && selectedStanding)}
+          team={selectedTeam}
+          standing={selectedStanding}
+          records={data.records}
+          onClose={() => setSelectedTeamId('')}
+        />
+
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-red-500/50 bg-black/90 py-3">
+          <motion.div
+            initial={{ x: 0 }}
+            animate={{ x: ['0%', '-50%'] }}
+            transition={{ duration: 14, ease: 'linear', repeat: Infinity }}
+            className="flex w-max whitespace-nowrap text-[11px] font-black uppercase tracking-[0.34em] text-red-400"
+          >
+            {Array.from({ length: 10 }).map((_, index) => (
+              <span key={index} className="px-8 [text-shadow:0_0_12px_rgba(255,0,0,0.65)]">
+                ODDSOCEAN · ODDSOCEAN · ODDSOCEAN · ODDSOCEAN
+              </span>
+            ))}
+          </motion.div>
+        </div>
+      </LeaderboardErrorBoundary>
     </main>
   );
 }

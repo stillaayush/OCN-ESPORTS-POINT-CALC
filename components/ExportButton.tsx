@@ -23,7 +23,7 @@ export default function ExportButton({ targetId, fileName, onSuccess, onError }:
       const dataUrl = await toPng(node, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: '#050505',
+        backgroundColor: '#020202',
       });
 
       const link = document.createElement('a');
@@ -40,8 +40,8 @@ export default function ExportButton({ targetId, fileName, onSuccess, onError }:
     <button
       type="button"
       onClick={handleDownload}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-400 bg-red-600/90 px-4 py-3 text-sm font-black uppercase tracking-[0.18em] text-black transition hover:bg-red-500"
-      style={{ boxShadow: '0 0 16px rgba(255, 0, 0, 0.7), 0 0 32px rgba(255, 0, 0, 0.35)' }}
+      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-red-500/70 bg-transparent px-4 py-3 text-sm font-black uppercase tracking-[0.22em] text-white transition duration-300 hover:bg-red-500 hover:text-black"
+      style={{ boxShadow: '0 0 20px rgba(255, 0, 0, 0.3)' }}
     >
       <ImageIcon className="h-4 w-4" />
       Download PNG
