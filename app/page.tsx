@@ -118,7 +118,7 @@ export default function Home() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, isSupabaseConfigured]);
 
   const standings = useMemo<StandingWithTeam[]>(() => {
     const teamsById = new Map(data.teams.map((team) => [team.id, team]));
