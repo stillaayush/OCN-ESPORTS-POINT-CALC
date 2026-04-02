@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
-import { Orbitron } from "next/font/google";
+import { Inter, Orbitron } from "next/font/google";
 import Providers from "./providers";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+});
 
 const orbitron = Orbitron({
   subsets: ['latin'],
@@ -10,9 +15,9 @@ const orbitron = Orbitron({
 });
 
 export const metadata: Metadata = {
-  title: "OCN ESP CALC",
+  title: 'OCN ESP CALC | Broadcast Standings',
   description:
-    "OCN ESP CALC is a professional esports standings engine for BGMI, Valorant, Free Fire, and CODM.",
+    'OCN ESP CALC is a professional esports standings engine for BGMI, Valorant, Free Fire, and CODM.',
 };
 
 export default function RootLayout({
@@ -21,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`h-full antialiased ${orbitron.variable}`}>
-      <body className="min-h-full flex flex-col bg-black text-white">
+    <html lang="en" className={`h-full antialiased ${inter.variable} ${orbitron.variable}`}>
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <Providers>{children}</Providers>
       </body>
     </html>

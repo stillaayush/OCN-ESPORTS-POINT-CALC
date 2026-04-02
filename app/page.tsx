@@ -37,40 +37,40 @@ function ConnectingScreen() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8 text-white">
-      <section className="cyber-glass relative w-full max-w-4xl rounded-[28px] border border-red-600/60 px-6 py-8 shadow-[0_0_80px_rgba(255,0,0,0.15)] sm:px-10">
+      <section className="cyber-glass relative w-full max-w-4xl rounded-[28px] border border-white/10 px-6 py-8 shadow-[0_0_70px_rgba(0,0,0,0.35)] sm:px-10">
         <div className="mb-6 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.42em] text-white/70">
           <span>OCN Broadcast System</span>
           <span>SECURE LINK</span>
         </div>
         <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.4em] text-red-400/90">
+            <p className="text-[11px] font-black uppercase tracking-[0.4em] text-red-300/90">
               Connecting to OCN Neural Link...
             </p>
             <h1 className="mt-4 max-w-2xl text-4xl font-black uppercase leading-[0.95] text-white sm:text-6xl">
               Live standings are loading from the broadcast core.
             </h1>
-            <p className="mt-5 max-w-xl text-sm font-medium uppercase tracking-[0.2em] text-white/70 sm:text-base">
+            <p className="mt-5 max-w-xl text-sm font-medium uppercase tracking-[0.16em] text-white/70 sm:text-base">
               The leaderboard unlocks automatically once the Supabase URL and anon key are provided.
             </p>
           </div>
-          <div className="rounded-3xl border border-red-600/50 bg-black/80 p-5 shadow-[inset_0_0_0_1px_rgba(255,0,0,0.1)]">
-            <div className="mb-4 flex items-center gap-3 border-b border-red-600/30 pb-4 text-red-400">
+          <div className="rounded-3xl border border-white/10 bg-black/55 p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04)]">
+            <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-4 text-red-300">
               <Network className="h-5 w-5" />
-              <span className="text-xs font-black uppercase tracking-[0.3em]">Terminal Status</span>
+              <span className="text-xs font-black uppercase tracking-[0.3em]">Connection Status</span>
             </div>
-            <div className="space-y-3 font-mono text-sm uppercase tracking-[0.18em] text-white/80">
+            <div className="space-y-3 font-mono text-sm uppercase tracking-[0.16em] text-white/80">
               {statusLines.map((line) => (
-                <p key={line} className="flex items-center justify-between rounded-xl border border-red-600/25 bg-red-950/35 px-4 py-3">
+                <p key={line} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
                   <span>{line}</span>
-                  <span className="text-red-400">OK</span>
+                  <span className="text-red-300">OK</span>
                 </p>
               ))}
             </div>
-            <div className="mt-5 flex items-center gap-3 text-red-400">
+            <div className="mt-5 flex items-center gap-3 text-red-300">
               <Zap className="h-4 w-4" />
               <p className="text-[10px] font-black uppercase tracking-[0.35em]">
-                Awaiting credentials update in <span className="text-white">.env.local</span>
+                Add your Supabase URL and anon key in <span className="text-white">.env.local</span>
               </p>
             </div>
           </div>
@@ -189,12 +189,12 @@ export default function Home() {
     <main className="min-h-screen overflow-hidden px-4 pb-24 pt-6 text-white sm:px-6 lg:px-10">
       <LeaderboardErrorBoundary>
         <div className="mx-auto flex max-w-7xl flex-col gap-5">
-          <div className="overflow-hidden rounded-full border border-red-500/40 bg-black/80 py-3 shadow-[0_0_26px_rgba(255,0,0,0.12)]">
+          <div className="overflow-hidden rounded-full border border-white/10 bg-black/70 py-3 shadow-[0_0_26px_rgba(0,0,0,0.2)]">
             <motion.div
               initial={{ x: 0 }}
               animate={{ x: ['0%', '-50%'] }}
               transition={{ duration: 18, ease: 'linear', repeat: Infinity }}
-              className="flex w-max items-center whitespace-nowrap text-[11px] font-black uppercase tracking-[0.34em] text-red-300"
+              className="flex w-max items-center whitespace-nowrap text-[11px] font-black uppercase tracking-[0.3em] text-red-300"
             >
               {fragLeaders.length > 0 ? (
                 [...fragLeaders, ...fragLeaders].map((leader, index) => (
@@ -212,14 +212,14 @@ export default function Home() {
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.42em] text-white/55">OCN Broadcast Leaderboard</p>
               <h1 className="mt-2 text-4xl font-black uppercase leading-none text-white sm:text-6xl">
-                Cyber-Stealth Standings
+                Live Standings
               </h1>
             </div>
             <button
               type="button"
               onClick={() => void handleDownloadResults()}
               disabled={isExporting}
-              className="inline-flex items-center gap-2 self-start rounded-full border border-red-500/70 bg-transparent px-4 py-3 text-[11px] font-black uppercase tracking-[0.28em] text-white transition duration-300 hover:bg-red-500 hover:text-black disabled:opacity-60"
+              className="inline-flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/5 px-4 py-3 text-[11px] font-black uppercase tracking-[0.26em] text-white transition duration-300 hover:border-red-400/50 hover:bg-red-500/10 disabled:opacity-60"
             >
               <Download className="h-4 w-4" />
               {isExporting ? 'Generating Graphic...' : 'Download Results'}
@@ -228,7 +228,7 @@ export default function Home() {
 
           {standingsQuery.isLoading && <TerminalSkeleton rows={12} />}
           {standingsQuery.isError && (
-            <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-red-600/60 bg-red-950/40 p-4 text-center text-sm text-white">
+            <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-center text-sm text-white">
               {standingsQuery.error instanceof Error ? standingsQuery.error.message : 'Unable to load standings'}
             </div>
           )}
@@ -236,17 +236,17 @@ export default function Home() {
           {!standingsQuery.isLoading && !standingsQuery.isError && (
             <section
               id="ocn-leaderboard-capture"
-              className="cyber-glass relative overflow-hidden rounded-[28px] border border-red-500/50 p-4 shadow-[0_0_70px_rgba(255,0,0,0.12)] sm:p-5"
+              className="cyber-glass relative overflow-hidden rounded-[28px] border border-white/10 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.35)] sm:p-5"
             >
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,0,0,0.08),transparent_40%,rgba(255,0,0,0.05))]" />
-              <div className="relative flex items-center justify-between border-b border-red-500/25 pb-4">
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(239,68,68,0.08),transparent_40%,rgba(255,255,255,0.03))]" />
+              <div className="relative flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/55">Real-time standings</p>
-                  <p className="mt-2 text-xs font-black uppercase tracking-[0.28em] text-red-300">
+                  <p className="mt-2 text-xs font-black uppercase tracking-[0.24em] text-red-300">
                     15-point placement system · kills + placement points
                   </p>
                 </div>
-                <div className="hidden items-center gap-2 rounded-full border border-red-500/40 bg-black/65 px-4 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-white/70 sm:flex">
+                <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-black/55 px-4 py-2 text-[10px] font-black uppercase tracking-[0.3em] text-white/70 sm:flex">
                   <Radar className="h-4 w-4 text-red-400" />
                   Live broadcast feed
                 </div>
@@ -263,20 +263,20 @@ export default function Home() {
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-                        className={`cyber-glass grid grid-cols-[72px_1fr_100px_120px] items-center gap-3 rounded-[22px] border px-4 py-4 shadow-[0_0_30px_rgba(255,0,0,0.08)] sm:grid-cols-[88px_1fr_110px_120px_120px] ${
-                          isChampion ? 'winner-glow border-red-500/90' : 'border-red-500/35'
+                        className={`cyber-glass grid grid-cols-[72px_1fr_100px_120px] items-center gap-3 rounded-[22px] border px-4 py-4 shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:grid-cols-[88px_1fr_110px_120px_120px] ${
+                          isChampion ? 'winner-glow border-red-500/80' : 'border-white/10'
                         }`}
                       >
                         <div className="flex items-center gap-2 font-mono text-3xl font-black text-white">
-                          <span className="text-red-400">{index + 1}</span>
-                          {isChampion && <Crown className="h-5 w-5 text-red-400" />}
+                          <span className="text-red-300">{index + 1}</span>
+                          {isChampion && <Crown className="h-5 w-5 text-red-300" />}
                         </div>
                         <button type="button" onClick={() => setSelectedTeamId(entry.team_id)} className="min-w-0 text-left">
-                          <p className="truncate text-[15px] font-black uppercase tracking-[0.22em] text-white sm:text-xl">
+                          <p className="truncate text-[15px] font-black uppercase tracking-[0.18em] text-white sm:text-xl">
                             {entry.team.name}
                           </p>
                           {isChampion && (
-                            <p className="mt-1 text-[10px] font-black uppercase tracking-[0.34em] text-red-300">
+                            <p className="mt-1 text-[10px] font-black uppercase tracking-[0.28em] text-red-300">
                               Championship Glow
                             </p>
                           )}
@@ -289,7 +289,7 @@ export default function Home() {
                           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50">WWCD</p>
                           <p className="mt-1 font-mono text-xl font-black text-white">{entry.totalWWCDs}</p>
                         </div>
-                        <div className="col-span-4 mt-2 flex items-center justify-between border-t border-red-500/20 pt-3 sm:col-span-1 sm:mt-0 sm:border-0 sm:pt-0">
+                        <div className="col-span-4 mt-2 flex items-center justify-between border-t border-white/10 pt-3 sm:col-span-1 sm:mt-0 sm:border-0 sm:pt-0">
                           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 sm:hidden">Total</p>
                           <p className="font-mono text-3xl font-black text-red-400 sm:col-start-5 sm:text-right">
                             {entry.totalPoints}
@@ -317,10 +317,10 @@ export default function Home() {
             initial={{ x: 0 }}
             animate={{ x: ['0%', '-50%'] }}
             transition={{ duration: 14, ease: 'linear', repeat: Infinity }}
-            className="flex w-max whitespace-nowrap text-[11px] font-black uppercase tracking-[0.34em] text-red-400"
+            className="flex w-max whitespace-nowrap text-[11px] font-black uppercase tracking-[0.3em] text-red-300"
           >
             {Array.from({ length: 10 }).map((_, index) => (
-              <span key={index} className="px-8 [text-shadow:0_0_12px_rgba(255,0,0,0.65)]">
+              <span key={index} className="px-8 [text-shadow:0_0_12px_rgba(239,68,68,0.45)]">
                 ODDSOCEAN · ODDSOCEAN · ODDSOCEAN · ODDSOCEAN
               </span>
             ))}
