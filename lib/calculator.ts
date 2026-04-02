@@ -1,4 +1,4 @@
-import { CodmConfig, GameType, MatchResult, Team, TeamTrend } from '@/types';
+import { CodmConfig, GameType, MatchResult, Player, PlayerInput, Team, TeamTrend } from '@/types';
 import { getGameConfig, getPlacementPoints, getValorantResultPoints } from '@/lib/games';
 
 export function toTeamId(game: GameType, teamName: string): string {
@@ -15,15 +15,61 @@ function getTotalPoints(team: Team, game: GameType, codmConfig?: CodmConfig): nu
   return team.placementPoints + team.killPoints;
 }
 
-function getResultKillPoints(result: MatchResult, game: GameType, codmConfig?: CodmConfig): number {
+function getResultKillPoints(kills: number, game: GameType, codmConfig?: CodmConfig): number {
   const config = getGameConfig(game, codmConfig);
 
   if (config.scoreType === 'result-points') {
     return 0;
   }
 
-  const multiplier = result.killMultiplier ?? 1;
-  return result.kills * config.killPoint * multiplier;
+  return kills * config.killPoint;
+}
+
+function normalizePlayers(result: MatchResult): Player[] {
+  if (!result.players || result.players.length === 0) {
+    return [
+      {
+        name: 'UNASSIGNED',
+        kills: Math.max(0, result.kills),
+        deathLog: [],
+      },
+    ];
+  }
+
+  return result.players.map((player: PlayerInput) => ({
+    name: player.name.trim(),
+    kills: Math.max(0, player.kills),
+    deathLog: (player.deathLog ?? []).map((opponent) => ({ opponent: opponent.trim() })),
+  }));
+}
+
+function mergePlayers(currentPlayers: Player[], incomingPlayers: Player[]): Player[] {
+  const map = new Map<string, Player>();
+
+  for (const player of currentPlayers) {
+    map.set(player.name.toLowerCase(), {
+      ...player,
+      deathLog: [...player.deathLog],
+    });
+  }
+
+  for (const incoming of incomingPlayers) {
+    const key = incoming.name.toLowerCase();
+    const existing = map.get(key);
+
+    if (!existing) {
+      map.set(key, {
+        ...incoming,
+        deathLog: [...incoming.deathLog],
+      });
+      continue;
+    }
+
+    existing.kills += incoming.kills;
+    existing.deathLog = [...existing.deathLog, ...incoming.deathLog];
+  }
+
+  return [...map.values()].sort((a, b) => b.kills - a.kills);
 }
 
 function compareTeams(a: Team, b: Team): number {
@@ -73,6 +119,7 @@ function createTeam(game: GameType, result: MatchResult): Team {
     id: toTeamId(game, result.teamName),
     name: result.teamName.trim(),
     kills: 0,
+    players: [],
     killPoints: 0,
     placementPoints: 0,
     totalPoints: 0,
@@ -102,9 +149,13 @@ export function recalculateStandings(
   for (const result of results) {
     const id = toTeamId(game, result.teamName);
     const existing = teamMap.get(id) ?? createTeam(game, result);
+    const matchPlayers = normalizePlayers(result);
+    const matchKills = matchPlayers.reduce((sum, player) => sum + player.kills, 0);
+    const multiplier = result.killMultiplier ?? 1;
 
-    existing.kills += result.kills;
-    existing.killPoints += getResultKillPoints(result, game, codmConfig);
+    existing.players = mergePlayers(existing.players, matchPlayers);
+    existing.kills = existing.players.reduce((sum, player) => sum + player.kills, 0);
+    existing.killPoints += getResultKillPoints(matchKills * multiplier, game, codmConfig);
     existing.matches += 1;
     existing.bestPlacement = Math.min(existing.bestPlacement, result.placement);
 
@@ -132,9 +183,13 @@ export function buildStandingsFromResults(
   for (const result of results) {
     const id = toTeamId(game, result.teamName);
     const existing = teamMap.get(id) ?? createTeam(game, result);
+    const matchPlayers = normalizePlayers(result);
+    const matchKills = matchPlayers.reduce((sum, player) => sum + player.kills, 0);
+    const multiplier = result.killMultiplier ?? 1;
 
-    existing.kills += result.kills;
-    existing.killPoints += getResultKillPoints(result, game, codmConfig);
+    existing.players = mergePlayers(existing.players, matchPlayers);
+    existing.kills = existing.players.reduce((sum, player) => sum + player.kills, 0);
+    existing.killPoints += getResultKillPoints(matchKills * multiplier, game, codmConfig);
     existing.matches += 1;
     existing.bestPlacement = Math.min(existing.bestPlacement, result.placement);
 

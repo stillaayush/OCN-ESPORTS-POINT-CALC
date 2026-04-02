@@ -16,9 +16,55 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
   const [killMultiplier, setKillMultiplier] = useState<string>('1');
   const [logoUrl, setLogoUrl] = useState<string>('');
   const [abbreviation, setAbbreviation] = useState<string>('');
+  const [playerRows, setPlayerRows] = useState<string>('');
   const [bulkRows, setBulkRows] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [bulkError, setBulkError] = useState<string>('');
+
+  const parsePlayerRows = (): AddResultInput['players'] | null => {
+    const lines = playerRows
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      return undefined;
+    }
+
+    const parsed = [] as NonNullable<AddResultInput['players']>;
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const cols = lines[i].split(',').map((value) => value.trim());
+
+      if (cols.length < 2) {
+        setError(`Player row ${i + 1} must be: Name, Kills[, OpponentA|OpponentB]`);
+        return null;
+      }
+
+      const playerName = cols[0];
+      const playerKills = parseInt(cols[1], 10);
+
+      if (!playerName || Number.isNaN(playerKills) || playerKills < 0) {
+        setError(`Player row ${i + 1} has invalid name or kills`);
+        return null;
+      }
+
+      const deathLog = cols[2]
+        ? cols[2]
+            .split('|')
+            .map((entry) => entry.trim())
+            .filter(Boolean)
+        : [];
+
+      parsed.push({
+        name: playerName,
+        kills: playerKills,
+        deathLog,
+      });
+    }
+
+    return parsed;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,9 +96,16 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
       return;
     }
 
+    const players = parsePlayerRows();
+
+    if (players === null) {
+      return;
+    }
+
     onSubmit({
       teamName: teamName.trim(),
       kills: killsNum,
+      players,
       placement: placementNum,
       killMultiplier: killMultiplierNum,
       logoUrl: logoUrl.trim() || undefined,
@@ -65,6 +118,7 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
     setKillMultiplier('1');
     setLogoUrl('');
     setAbbreviation('');
+    setPlayerRows('');
   };
 
   const handleBulkAdd = () => {
@@ -217,6 +271,19 @@ export default function ResultForm({ onSubmit, onBulkSubmit }: ResultFormProps) 
           maxLength={3}
           placeholder="TX"
           className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono font-bold text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-xs font-bold uppercase tracking-[0.25em] text-red-300">
+          Squad Kill Feed <span className="font-normal text-red-500">(Optional)</span>
+        </label>
+        <textarea
+          value={playerRows}
+          onChange={(e) => setPlayerRows(e.target.value)}
+          rows={4}
+          placeholder="Raven, 4, Enemy 1|Enemy 2|Enemy 3|Enemy 4\nGhost, 2, Enemy 5|Enemy 6"
+          className="w-full rounded-lg border border-red-900 bg-black px-4 py-3 font-mono text-xs text-red-100 placeholder:text-red-900 focus:border-red-500 focus:outline-none"
         />
       </div>
 

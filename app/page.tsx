@@ -160,6 +160,7 @@ export default function Home() {
     const normalized = results.map((result) => ({
       teamName: result.teamName.trim(),
       kills: result.kills,
+      players: result.players,
       placement: result.placement,
       killMultiplier: result.killMultiplier,
       logoUrl: result.logoUrl,

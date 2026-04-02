@@ -2,10 +2,27 @@ export type GameType = 'BGMI' | 'Valorant' | 'Free Fire' | 'CODM';
 
 export type TeamTrend = 'up' | 'down' | 'same' | 'new';
 
+export interface PlayerKillLogItem {
+  opponent: string;
+}
+
+export interface Player {
+  name: string;
+  kills: number;
+  deathLog: PlayerKillLogItem[];
+}
+
+export interface PlayerInput {
+  name: string;
+  kills: number;
+  deathLog: string[];
+}
+
 export interface Team {
   id: string;
   name: string;
   kills: number;
+  players: Player[];
   killPoints: number;
   placementPoints: number;
   totalPoints: number;
@@ -38,6 +55,7 @@ export interface CodmConfig {
 export interface AddResultInput {
   teamName: string;
   kills: number;
+  players?: PlayerInput[];
   placement: number;
   killMultiplier?: number;
   logoUrl?: string;
@@ -47,6 +65,7 @@ export interface AddResultInput {
 export interface MatchResult {
   teamName: string;
   kills: number;
+  players?: PlayerInput[];
   placement: number;
   killMultiplier?: number;
   logoUrl?: string;
